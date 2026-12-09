@@ -1,486 +1,278 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
+<!doctype html>
+<html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#eaeef6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#06070b" media="(prefers-color-scheme: dark)">
-<title>两步验证</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>验证码</title>
+<meta name="claude:search" content="一次性验证码（TOTP）生成工具。粘贴 Base32 密钥或 otpauth 链接，实时显示验证码与倒计时，一键复制。采用 iOS 27 Liquid Glass 风格，适配手机与平板，密钥只存在于内存中。类似 Google Authenticator。">
 <style>
-:root{color-scheme:light dark;--spring:cubic-bezier(.32,.72,0,1);--g:.42;--tint:255,255,255;--spec:rgba(255,255,255,.85);--rim:rgba(255,255,255,.95);--bg:#e9edf6;--ink:#0b0c12;--ink2:rgba(60,60,67,.66);--track:rgba(120,120,140,.18);--accent:#0a84ff;--ok:#1fa64a;--err:#ff3b30;--soft:#e08a00;--shadow:rgba(30,40,80,.22);--o1:#5aa2ff;--o2:#c58cff;--o3:#ffb36b}
-@media (prefers-color-scheme:dark){:root{--tint:34,36,48;--spec:rgba(255,255,255,.3);--rim:rgba(255,255,255,.5);--bg:#05060a;--ink:#fff;--ink2:rgba(235,235,245,.62);--track:rgba(255,255,255,.12);--ok:#32d74b;--err:#ff453a;--soft:#ffb340;--shadow:rgba(0,0,0,.55);--o1:#1d4fd8;--o2:#6b2fd1;--o3:#c2410c}}
-@media (prefers-contrast:more){:root{--g:.85}}
-@media (prefers-reduced-transparency:reduce){:root{--g:1}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg);height:100%}
-body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,Roboto,"Noto Sans SC","PingFang SC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-.orbs{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.orbs i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;animation:drift 26s ease-in-out infinite alternate;will-change:transform}
-.orbs i:nth-child(1){left:-25vmax;top:-20vmax;background:radial-gradient(circle,var(--o1),transparent 66%)}
-.orbs i:nth-child(2){right:-30vmax;top:10vh;background:radial-gradient(circle,var(--o2),transparent 66%);animation-duration:32s;animation-delay:-8s}
-.orbs i:nth-child(3){left:-10vmax;bottom:-35vmax;background:radial-gradient(circle,var(--o3),transparent 66%);animation-duration:38s;animation-delay:-15s;opacity:.8}
-@keyframes drift{to{transform:translate3d(8vmax,6vmax,0) scale(1.15)}}
-.app{position:relative;width:min(100%,460px);min-height:100dvh;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;align-content:center;gap:16px}
-@media (min-width:720px),(orientation:landscape) and (min-width:560px){.app{width:min(100%,980px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:start}.head{grid-column:1/-1}}
-.head h1{margin:0;font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
-.sub{margin:6px 0 0;display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:14px}
-.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sub .i{width:16px;height:16px}
-.s{fill:currentColor;fill-opacity:.26;stroke:none}
-.glass{position:relative;isolation:isolate;--a:calc(.12 + var(--g)*.5);background:linear-gradient(158deg,rgba(var(--tint),calc(var(--a) + .14)),rgba(var(--tint),var(--a)) 48%,rgba(var(--tint),calc(var(--a) - .03)));-webkit-backdrop-filter:blur(calc(16px + (1 - var(--g))*14px)) saturate(1.8);backdrop-filter:blur(calc(16px + (1 - var(--g))*14px)) saturate(1.8);box-shadow:inset 0 1px 0 var(--spec),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 22px rgba(255,255,255,.07),inset 0 0 0 .5px rgba(0,0,0,.05),0 18px 40px -14px var(--shadow),0 2px 6px rgba(0,0,0,.05)}
-.glass::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 75% at 0% 0%,rgba(255,255,255,.4),transparent 56%),radial-gradient(90% 70% at 100% 100%,rgba(255,255,255,.14),transparent 60%);opacity:calc(1 - var(--g)*.65)}
-.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,var(--rim),rgba(255,255,255,.05) 36%,rgba(255,255,255,.03) 64%,var(--rim));opacity:.7;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(var(--tint),.92)}}
-.card{border-radius:32px;padding:20px;display:grid;gap:14px;animation:rise .8s var(--spring) both}
-.card+.card{animation-delay:.08s}
-@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}}
-.lab{font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
-textarea{width:100%;min-height:104px;max-height:30dvh;resize:none;border:0;outline:0;border-radius:22px;padding:14px 16px;background:rgba(120,120,140,.1);color:var(--ink);font:500 16px/1.5 ui-monospace,"Roboto Mono",Menlo,monospace;letter-spacing:.02em;-webkit-user-select:text;user-select:text;box-shadow:inset 0 1px 3px rgba(0,0,0,.12);transition:box-shadow .5s var(--spring),background-color .4s;word-break:break-all}
-textarea:focus{background:rgba(120,120,140,.14);box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
-textarea::placeholder{color:var(--ink2);opacity:.75}
-.row{display:flex;gap:10px}
-.btn{flex:1;min-height:48px;min-width:48px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;font:600 16px/1 inherit;font-family:inherit;color:var(--ink);cursor:pointer;transition:transform .6s var(--spring),opacity .3s}
-.btn:active{transform:scale(.95)}
-.btn.danger{color:var(--err)}
-.btn:disabled{opacity:.4;pointer-events:none}
-.status{margin:0;min-height:44px;display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.45;color:var(--ink2);transition:color .3s}
-.status .i{width:20px;height:20px;margin-top:1px}
-.status[data-k=ok]{color:var(--ok)}.status[data-k=soft]{color:var(--soft)}.status[data-k=err]{color:var(--err)}
-.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px}
-.who{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.chip{flex:none;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink2);background:rgba(120,120,140,.14);font-variant-numeric:tabular-nums;transition:opacity .4s}
-.chip.off{opacity:0}
-.codecard{--ring:clamp(176px,min(66vw,46dvh),288px);--t:11px}
-.codecard.warn{--accent:#ff9f0a}.codecard.crit{--accent:#ff453a}
-.ringwrap{position:relative;display:block;width:var(--ring);height:var(--ring);margin:2px auto;padding:0;border:0;border-radius:50%;background:none;color:inherit;font:inherit;cursor:pointer;transition:transform .6s var(--spring)}
-.ringwrap:active{transform:scale(.975)}
-.ringwrap:disabled{pointer-events:none}
-.ring{position:absolute;inset:0;border-radius:50%;background:var(--track);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--t)),#000 calc(100% - var(--t) + .5px));mask:radial-gradient(farthest-side,transparent calc(100% - var(--t)),#000 calc(100% - var(--t) + .5px))}
-.hv{position:absolute;top:0;height:100%;width:50%;overflow:hidden}
-.hv.r{left:50%}.hv.l{left:0}
-.hv i{position:absolute;inset:0;background:var(--accent);transition:background-color .5s;will-change:transform}
-.hv.r i{transform-origin:0 50%;transform:rotate(-180deg)}
-.hv.l i{transform-origin:100% 50%;transform:rotate(-180deg)}
-.core{position:absolute;inset:calc(var(--t) + 6px);display:grid;place-content:center;justify-items:center;gap:.5em}
-.code{display:flex;gap:.3em;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,Roboto,sans-serif;font-size:var(--fs);font-weight:600;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:0;transition:color .5s,opacity .4s}
-.main{--fs:calc(var(--ring)*var(--k,.19))}
-.sm{--fs:22px}
-.grp{display:flex}
-.dg{display:inline-grid;width:.62em;justify-items:center;line-height:1.16}
-.dn{grid-area:1/1;will-change:transform,opacity}
-.codecard.warn .main,.codecard.crit .main{color:var(--accent)}
-.idle .code{opacity:.3}
-.left{min-width:3ch;text-align:center;font-size:15px;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums;transition:color .5s}
-.codecard.warn .left,.codecard.crit .left{color:var(--accent)}
-.hint{margin:0;display:grid;justify-items:center;min-height:24px;font-size:14px;color:var(--ink2)}
-.hint span{grid-area:1/1;display:inline-flex;align-items:center;gap:6px;transition:opacity .3s,transform .6s var(--spring)}
-.hint .b{opacity:0;transform:translateY(8px)}
-.hint[data-s] .a{opacity:0;transform:translateY(-8px)}
-.hint[data-s] .b{opacity:1;transform:none}
-.hint[data-s=done] .b{color:var(--ok)}.hint[data-s=fail] .b{color:var(--err)}
-.hint .i{width:18px;height:18px}
-.next{width:100%;min-height:56px;border:0;border-radius:999px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;color:var(--ink);font:inherit;cursor:pointer;transition:transform .6s var(--spring),opacity .4s}
-.next:active{transform:scale(.97)}
-.next:disabled{pointer-events:none}
-.next .nl{font-size:14px;font-weight:600;color:var(--ink2)}
-.next .code{opacity:.85}
-.idle .next .code{opacity:.25}
-@media (max-height:480px) and (orientation:landscape){.codecard{--ring:clamp(150px,52dvh,200px)}.card{padding:16px;gap:10px}.app{gap:10px}textarea{min-height:72px}}
-@media (prefers-reduced-motion:reduce){.orbs i,.card{animation:none}*{transition-duration:.01ms!important}}
+:root{--bg:#f2f2f7;--card:#fff;--fg:#000;--fg2:rgba(60,60,67,.72);--sep:rgba(60,60,67,.2);--tint:#0066d6;--on:#fff;--warn:#c93400;--err:#d70015;--ok:#1b7f37;--on-ok:#fff;--fill:rgba(120,120,128,.14);--glass:rgba(255,255,255,.58);--edge:rgba(0,0,0,.16);--spec:rgba(255,255,255,.9);--blob:rgba(0,102,214,.14);box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--fg:#fff;--fg2:rgba(235,235,245,.7);--sep:rgba(84,84,88,.6);--tint:#4aa3ff;--on:#001a33;--warn:#ff9f0a;--err:#ff6961;--ok:#30d158;--on-ok:#002b0f;--fill:rgba(120,120,128,.28);--glass:rgba(44,44,46,.55);--edge:rgba(0,0,0,.7);--spec:rgba(255,255,255,.22);--blob:rgba(74,163,255,.2);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--fg:#fff;--fg2:rgba(235,235,245,.7);--sep:rgba(84,84,88,.6);--tint:#4aa3ff;--on:#001a33;--warn:#ff9f0a;--err:#ff6961;--ok:#30d158;--on-ok:#002b0f;--fill:rgba(120,120,128,.28);--glass:rgba(44,44,46,.55);--edge:rgba(0,0,0,.7);--spec:rgba(255,255,255,.22);--blob:rgba(74,163,255,.2);color-scheme:dark}
+@media (prefers-contrast:more){:root{--fg2:var(--fg);--edge:var(--fg)}}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100%;background:radial-gradient(60vmax 40vmax at 100% 0,var(--blob),transparent 70%),radial-gradient(50vmax 40vmax at 0 100%,var(--blob),transparent 70%),var(--bg);background-color:var(--bg);color:var(--fg);font:400 1.0625rem/1.4 -apple-system,"SF Pro Text",system-ui,Roboto,"Noto Sans SC","PingFang SC",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+.app{display:grid;min-height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "d" "s";grid-template-rows:auto auto 1fr;padding:0 12px 16px}
+h1{grid-area:t;margin:20px 8px 8px;font-size:2.125rem;line-height:1.1;font-weight:700;letter-spacing:.01em}
+.dock{grid-area:d;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2;padding:10px;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--spec),inset 0 -1px 0 var(--edge),inset 0 0 0 .5px var(--edge),0 10px 30px rgba(0,0,0,.1)}
+@media (prefers-reduced-transparency:reduce){.dock{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.field{position:relative}
+textarea{display:block;width:100%;min-height:3.75rem;max-height:9rem;resize:none;margin:0;padding:.75rem 3.25rem .75rem .9rem;border:0;border-radius:20px;background:var(--fill);color:var(--fg);font:500 1rem/1.4 ui-monospace,"Roboto Mono",Menlo,monospace;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
+textarea::placeholder{color:var(--fg2);font-family:inherit}
+textarea[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--err)}
+.x{position:absolute;top:6px;right:4px;width:3rem;height:3rem;display:grid;place-items:center;border:0;background:none;color:var(--fg2);border-radius:50%;padding:0}
+.x[hidden]{display:none}
+.x svg{width:1.5rem;height:1.5rem;stroke-width:2}
+.msg{display:flex;gap:.5rem;align-items:flex-start;margin:0;padding:0 .35rem;font-size:.9375rem;line-height:1.35;color:var(--fg2);overflow:hidden}
+.msg:not(:empty){padding-top:.55rem}
+.msg.err{color:var(--err);font-weight:500}
+.msg svg{margin-top:.05rem;width:1.1rem;height:1.1rem}
+.priv{display:flex;gap:.4rem;align-items:center;margin:.5rem .35rem 0;font-size:.8125rem;color:var(--fg2)}
+.priv svg{width:.95rem;height:.95rem}
+.stage{grid-area:s;margin-top:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem 1.25rem;border-radius:32px;background:var(--card);text-align:center;min-width:0;overflow:auto}
+.who{margin:0;min-height:1.4em;max-width:100%;color:var(--fg2);font-size:1rem;overflow-wrap:anywhere}
+.code{--n:7;margin:0;font-weight:600;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:.02em;line-height:1.05;white-space:nowrap;font-size:clamp(2rem,min(calc((100vw - 6rem)/(var(--n)*.64)),16vh),5rem);-webkit-user-select:text;user-select:text;will-change:transform,opacity}
+.stage[data-empty] .code{color:var(--fg2);opacity:.55}
+.stage[data-warn] .code{color:var(--warn)}
+.meter{display:flex;align-items:center;gap:.75rem;width:min(100%,26rem)}
+.track{flex:1;height:6px;border-radius:3px;background:var(--fill);overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px;background:var(--tint);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
+.stage[data-warn] .track i{background:var(--warn)}
+#sec{min-width:3.25rem;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg2)}
+.stage[data-warn] #sec{color:var(--warn)}
+.next{display:flex;gap:.6rem;align-items:baseline;color:var(--fg2);font-size:.9375rem;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
+.next b{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--fg)}
+.stage[data-warn] .next{opacity:1;transform:none}
+.btn{display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:3.25rem;min-width:9rem;padding:0 1.75rem;border:0;border-radius:999px;background:var(--tint);color:var(--on);font-size:1.0625rem;font-weight:600;line-height:1;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 .5px var(--edge);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.btn:active:not(:disabled){transform:scale(.96)}
+.btn:disabled{opacity:.4}
+.btn[data-done]{background:var(--ok);color:var(--on-ok)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:0;padding:0;list-style:none}
+.chips li{padding:.3rem .75rem;border-radius:999px;background:var(--fill);font-size:.875rem;font-weight:500}
+.chips.dim li{color:var(--fg2)}
+#note{margin:0;min-height:1.3em;max-width:30rem;font-size:.875rem;color:var(--warn);font-weight:500}
+@media (min-width:640px){
+.app{grid-template-columns:minmax(18.5rem,36%) 1fr;grid-template-areas:"t s" "d s";grid-template-rows:auto 1fr;column-gap:16px;padding:0 20px 20px;align-items:start}
+h1{margin:28px 8px 12px}
+.dock{position:static;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-radius:28px;padding:14px}
+.stage{margin-top:0;align-self:stretch;gap:1.5rem;padding:2rem}
+.code{font-size:clamp(3rem,min(calc((62vw - 5rem)/(var(--n)*.64)),22vh),9rem)}
+.next{opacity:1;transform:none;font-size:1.0625rem}
+.stage{min-height:calc(100dvh - 7rem)}
+}
+@media (max-height:480px) and (min-width:640px){.stage{gap:.75rem;padding:1rem}h1{font-size:1.5rem;margin:12px 8px 6px}}
+@media (prefers-reduced-motion:reduce){.btn,.next{transition:none}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="lock" viewBox="0 0 24 24"><rect class="s" x="5" y="11" width="14" height="9.5" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-<symbol id="paste" viewBox="0 0 24 24"><rect class="s" x="5" y="4.5" width="14" height="16" rx="3.5"/><path d="M9 4.5h6M9.5 12h5M9.5 15.5h3"/></symbol>
-<symbol id="xmark" viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
-<symbol id="info" viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
-<symbol id="check" viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></symbol>
-<symbol id="warn" viewBox="0 0 24 24"><path class="s" d="M10.3 4.6a2 2 0 0 1 3.4 0l7 12.2a2 2 0 0 1-1.7 3H5a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4.5M12 17.2v.01"/></symbol>
-<symbol id="copy" viewBox="0 0 24 24"><rect class="s" x="8" y="8" width="12" height="12" rx="3.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
-</svg>
-<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="app">
-<header class="head">
-<h1>两步验证</h1>
-<p class="sub"><svg class="i"><use href="#lock"/></svg>密钥仅存于内存 · 零网络请求</p>
-</header>
-<section class="card glass" id="inputCard">
-<label class="lab" for="secret">密钥或 otpauth:// 链接</label>
-<textarea id="secret" rows="3" placeholder="粘贴 Base32 密钥或 otpauth:// 链接" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" data-lpignore="true" data-1p-ignore></textarea>
-<div class="row">
-<button class="btn glass" id="paste" type="button"><svg class="i"><use href="#paste"/></svg>粘贴</button>
-<button class="btn glass danger" id="clear" type="button" disabled><svg class="i"><use href="#xmark"/></svg>清除</button>
+<h1>验证码</h1>
+<section class="dock" aria-label="密钥输入">
+<div class="field">
+<label class="sr" for="k">密钥或 otpauth 链接</label>
+<textarea id="k" rows="2" placeholder="粘贴密钥或链接" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" aria-describedby="msg"></textarea>
+<button class="x" id="x" type="button" hidden aria-label="清除输入"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button>
 </div>
-<p class="status" id="status" role="status" aria-live="polite" data-k="idle"><svg class="i"><use href="#info"/></svg><span></span></p>
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+<p class="priv"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>仅存于内存，刷新即清空，不联网</p>
 </section>
-<section class="card glass codecard idle" id="codeCard">
-<div class="meta"><span class="who" id="who">尚未添加密钥</span><span class="chip off" id="chip">SHA1 · 6 位 · 30 秒</span></div>
-<button class="ringwrap" id="ringBtn" type="button" aria-label="复制当前验证码" disabled>
-<div class="ring"><div class="hv r"><i id="ringR"></i></div><div class="hv l"><i id="ringL"></i></div></div>
-<div class="core"><div class="code main" id="code"></div><div class="left" id="left">--</div></div>
-</button>
-<p class="hint" id="hint"><span class="a"><svg class="i"><use href="#copy"/></svg>轻点验证码即可复制</span><span class="b"></span></p>
-<button class="next glass" id="nextBtn" type="button" aria-label="复制下一个验证码" disabled><span class="nl">下一个</span><div class="code sm" id="nextCode"></div></button>
+<section class="stage" id="stage" data-empty aria-label="验证码">
+<p class="who" id="who">粘贴密钥，即刻生成</p>
+<div class="code" id="code" aria-hidden="true">––– –––</div>
+<span class="sr" id="codeSr">暂无验证码</span>
+<div class="meter"><div class="track"><i id="bar"></i></div><span id="sec" role="timer" aria-label="剩余秒数">—</span></div>
+<div class="next" aria-hidden="true"><span>下一个</span><b id="nxt">––– –––</b></div>
+<button class="btn" id="cp" type="button" disabled><svg id="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M15 9V7a3 3 0 00-3-3H7a3 3 0 00-3 3v5a3 3 0 003 3h2"/></svg><span id="cpt">复制</span></button>
+<ul class="chips dim" id="chips"><li>SHA-1</li><li>6 位</li><li>30 秒</li></ul>
+<p id="note" role="status" aria-live="polite"></p>
 </section>
 </main>
+<div class="sr" id="live" aria-live="assertive"></div>
 <script>
-"use strict";
-const $=s=>document.querySelector(s);
-const motion=matchMedia("(prefers-reduced-motion: reduce)");
-const SPRING=(()=>{
-  if(!CSS.supports("animation-timing-function","linear(0,1)"))return{easing:"cubic-bezier(.32,.72,0,1)",ms:450};
-  const w0=Math.sqrt(260),z=22/(2*w0),a=z*w0,wd=w0*Math.sqrt(1-z*z),T=-Math.log(.002)/a,pts=[];
-  for(let i=0;i<=40;i++){const t=T*i/40;pts.push((1-Math.exp(-a*t)*(Math.cos(wd*t)+a/wd*Math.sin(wd*t))).toFixed(4))}
-  pts[40]="1";
-  return{easing:`linear(${pts.join(",")})`,ms:Math.round(T*1000)};
-})();
-document.documentElement.style.setProperty("--spring",SPRING.easing);
-const play=(el,frames,opts)=>motion.matches?null:el.animate(frames,{duration:SPRING.ms,easing:SPRING.easing,...opts});
+const $=id=>document.getElementById(id);
+const k=$('k'),x=$('x'),msg=$('msg'),stage=$('stage'),who=$('who'),codeEl=$('code'),codeSr=$('codeSr'),bar=$('bar'),secEl=$('sec'),nxt=$('nxt'),cp=$('cp'),cpt=$('cpt'),ico=$('ico'),chips=$('chips'),note=$('note'),live=$('live');
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const ICON_COPY=ico.innerHTML;
+const ICON_OK='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const WARN_ICON='<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></svg>';
+const INFO_ICON='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg>';
 
-const rotl=(x,n)=>(x<<n)|(x>>>(32-n));
-const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
-const M64=(1n<<64n)-1n;
-const rotr64=(x,n)=>((x>>n)|(x<<(64n-n)))&M64;
-const primes=(()=>{const p=[];for(let n=2;p.length<80;n++)if(p.every(q=>n%q))p.push(n);return p})();
-function iroot(n,k){
-  const K=BigInt(k);let x=1n<<BigInt(Math.ceil(n.toString(2).length/k)+1);
-  for(;;){const y=((K-1n)*x+n/x**(K-1n))/K;if(y>=x)return x;x=y}
-}
-const frac=(p,k,bits)=>iroot(BigInt(p)<<BigInt(bits*k),k)&((1n<<BigInt(bits))-1n);
-const H256=primes.slice(0,8).map(p=>Number(frac(p,2,32)));
-const K256=primes.slice(0,64).map(p=>Number(frac(p,3,32)));
-const H512=primes.slice(0,8).map(p=>frac(p,2,64));
-const K512=primes.map(p=>frac(p,3,64));
-function pad(msg,block,lenBytes){
-  const l=msg.length,total=Math.ceil((l+1+lenBytes)/block)*block,out=new Uint8Array(total),dv=new DataView(out.buffer);
-  out.set(msg);out[l]=128;
-  dv.setUint32(total-4,(l*8)>>>0);dv.setUint32(total-8,Math.floor(l*8/4294967296));
-  return out;
-}
-function sha1(msg){
-  const d=pad(msg,64,8),dv=new DataView(d.buffer),w=new Uint32Array(80),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];
-  for(let o=0;o<d.length;o+=64){
-    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
-    for(let i=16;i<80;i++)w[i]=rotl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
-    let[a,b,c,e,f]=h;
-    for(let i=0;i<80;i++){
-      let x,k;
-      if(i<20){x=(b&c)|(~b&e);k=0x5a827999}
-      else if(i<40){x=b^c^e;k=0x6ed9eba1}
-      else if(i<60){x=(b&c)|(b&e)|(c&e);k=0x8f1bbcdc}
-      else{x=b^c^e;k=0xca62c1d6}
-      const t=(rotl(a,5)+x+f+k+w[i])>>>0;
-      f=e;e=c;c=rotl(b,30);b=a;a=t;
-    }
-    [a,b,c,e,f].forEach((v,i)=>{h[i]=(h[i]+v)>>>0});
-  }
-  const out=new Uint8Array(20),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v));
-  return out;
-}
-function sha256(msg){
-  const d=pad(msg,64,8),dv=new DataView(d.buffer),w=new Uint32Array(64),h=H256.slice();
-  for(let o=0;o<d.length;o+=64){
-    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
-    for(let i=16;i<64;i++){
-      const s0=rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3),s1=rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);
-      w[i]=w[i-16]+s0+w[i-7]+s1;
-    }
-    let[a,b,c,e,f,g,j,k]=h;
-    for(let i=0;i<64;i++){
-      const t1=(k+(rotr(f,6)^rotr(f,11)^rotr(f,25))+((f&g)^(~f&j))+K256[i]+w[i])>>>0;
-      const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))>>>0;
-      k=j;j=g;g=f;f=(e+t1)>>>0;e=c;c=b;b=a;a=(t1+t2)>>>0;
-    }
-    [a,b,c,e,f,g,j,k].forEach((v,i)=>{h[i]=(h[i]+v)>>>0});
-  }
-  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v));
-  return out;
-}
-function sha512(msg){
-  const d=pad(msg,128,16),dv=new DataView(d.buffer),w=new Array(80),h=H512.slice();
-  for(let o=0;o<d.length;o+=128){
-    for(let i=0;i<16;i++)w[i]=dv.getBigUint64(o+i*8);
-    for(let i=16;i<80;i++){
-      const s0=rotr64(w[i-15],1n)^rotr64(w[i-15],8n)^(w[i-15]>>7n),s1=rotr64(w[i-2],19n)^rotr64(w[i-2],61n)^(w[i-2]>>6n);
-      w[i]=(w[i-16]+s0+w[i-7]+s1)&M64;
-    }
-    let[a,b,c,e,f,g,j,k]=h;
-    for(let i=0;i<80;i++){
-      const t1=(k+(rotr64(f,14n)^rotr64(f,18n)^rotr64(f,41n))+((f&g)^(~f&j&M64))+K512[i]+w[i])&M64;
-      const t2=((rotr64(a,28n)^rotr64(a,34n)^rotr64(a,39n))+((a&b)^(a&c)^(b&c)))&M64;
-      k=j;j=g;g=f;f=(e+t1)&M64;e=c;c=b;b=a;a=(t1+t2)&M64;
-    }
-    [a,b,c,e,f,g,j,k].forEach((v,i)=>{h[i]=(h[i]+v)&M64});
-  }
-  const out=new Uint8Array(64),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setBigUint64(i*8,v));
-  return out;
-}
-const ALGOS={SHA1:{fn:sha1,block:64,subtle:"SHA-1"},SHA256:{fn:sha256,block:64,subtle:"SHA-256"},SHA512:{fn:sha512,block:128,subtle:"SHA-512"}};
-function hmacJs(algo,key,msg){
-  const{fn,block}=ALGOS[algo];
-  if(key.length>block)key=fn(key);
-  const inner=new Uint8Array(block+msg.length).fill(0x36,0,block);
-  key.forEach((v,i)=>{inner[i]^=v});
-  inner.set(msg,block);
-  const ih=fn(inner),outer=new Uint8Array(block+ih.length).fill(0x5c,0,block);
-  key.forEach((v,i)=>{outer[i]^=v});
-  outer.set(ih,block);
-  return fn(outer);
-}
-async function hmacSubtle(algo,key,msg){
-  const k=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:ALGOS[algo].subtle},false,["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC",k,msg));
-}
-async function totp(p,counter,hmac){
-  const msg=new Uint8Array(8),dv=new DataView(msg.buffer);
-  dv.setUint32(0,Math.floor(counter/4294967296));dv.setUint32(4,counter>>>0);
-  const h=await hmac(p.algo,p.key,msg),o=h[h.length-1]&15;
-  const bin=(((h[o]&127)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3])>>>0;
-  return String(bin%10**p.digits).padStart(p.digits,"0");
-}
-const RFC_SECRETS={SHA1:"1234567890".repeat(2),SHA256:"1234567890".repeat(3)+"12",SHA512:"1234567890".repeat(6)+"1234"};
-const RFC_VECTORS=[[59,["94287082","46119246","90693936"]],[1111111109,["07081804","68084774","25091201"]],[20000000000,["65353130","77737706","47863826"]]];
-async function selfTest(hmac){
-  const enc=new TextEncoder();
-  for(const[t,expected]of RFC_VECTORS)
-    for(const[i,algo]of["SHA1","SHA256","SHA512"].entries())
-      if(await totp({algo,key:enc.encode(RFC_SECRETS[algo]),digits:8},Math.floor(t/30),hmac)!==expected[i])return false;
-  return true;
-}
-let hmacEngine=hmacJs;
-const engineReady=(async()=>{
-  const candidates=[...(window.crypto&&crypto.subtle?[hmacSubtle]:[]),hmacJs];
-  for(const f of candidates){
-    try{if(await selfTest(f)){hmacEngine=f;return}}catch{}
-  }
-  console.error("TOTP self-test failed");
-})();
+function dec(s){let bits=0,v=0;const o=[];for(const c of s){v=(v<<5)|B32.indexOf(c);bits+=5;if(bits>=8){bits-=8;o.push((v>>>bits)&255);v&=(1<<bits)-1}}return new Uint8Array(o)}
 
-function decodeBase32(s){
-  const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",out=[];
-  let bits=0,acc=0;
-  for(const ch of s){
-    acc=(acc<<5)|A.indexOf(ch);bits+=5;
-    if(bits>=8){bits-=8;out.push((acc>>bits)&255);acc&=(1<<bits)-1}
-  }
-  return new Uint8Array(out);
-}
-function secretParams(raw,opts){
-  const clean=raw.replace(/[\s\-\u200b-\u200d\ufeff]/g,"").toUpperCase().replace(/=+$/,"");
-  const bad=/[^A-Z2-7]/.exec(clean);
-  if(bad)return{error:`包含无效字符「${bad[0]}」，Base32 只能使用 A–Z 与 2–7。`};
-  const n=clean.length;
-  if(n<8)return{error:`密钥太短，至少需要 8 位（已输入 ${n} 位）。`,soft:true};
-  if([1,3,6].includes(n%8))return{error:`密钥长度不正确（已输入 ${n} 位），请检查是否多输或漏输。`,soft:true};
-  const algo=opts.algo||"SHA1",digits=opts.digits||6,period=opts.period||30;
-  return{key:decodeBase32(clean),algo,digits,period,who:opts.who||"手动输入的密钥",sig:[clean,algo,digits,period].join("|")};
-}
-function parseUri(s){
-  const m=/^otpauth:\/\/([^/?#]*)\/?([^?#]*)\??([^#]*)/i.exec(s),type=m[1].toLowerCase();
-  if(type==="hotp")return{error:"暂不支持计数器（HOTP）密钥，仅支持基于时间的 TOTP。"};
-  if(type!=="totp")return{error:"链接类型无法识别，应以 otpauth://totp/ 开头。"};
-  const q=new URLSearchParams(m[3]),secret=q.get("secret");
-  if(!secret)return{error:"链接中还没有 secret 参数。",soft:true};
-  const algo=(q.get("algorithm")||"SHA1").toUpperCase().replace("-","");
-  if(!ALGOS[algo])return{error:`不支持的算法「${q.get("algorithm")}」，请使用 SHA1、SHA256 或 SHA512。`};
-  const digits=q.has("digits")?Number(q.get("digits")):6;
-  if(!Number.isInteger(digits)||digits<6||digits>8)return{error:"位数无效，仅支持 6 至 8 位验证码。"};
-  const period=q.has("period")?Number(q.get("period")):30;
-  if(!Number.isInteger(period)||period<1||period>3600)return{error:"周期无效，应为 1 至 3600 秒的整数。"};
-  let label="";
-  try{label=decodeURIComponent(m[2])}catch{label=m[2]}
-  let issuer=q.get("issuer"),account=label;
-  const i=label.indexOf(":");
-  if(i>=0){if(!issuer)issuer=label.slice(0,i).trim();account=label.slice(i+1).trim()}
-  const who=[issuer,account].filter(Boolean).join(" · ")||"手动输入的密钥";
-  return secretParams(secret,{algo,digits,period,who});
-}
 function parse(raw){
-  const s=raw.trim();
-  if(!s)return{empty:true};
-  if(s.length>2048)return{error:"内容过长，最多支持 2048 个字符。"};
-  return/^otpauth:\/\//i.test(s)?parseUri(s):secretParams(s,{});
-}
-
-const input=$("#secret"),card=$("#codeCard"),inputCard=$("#inputCard"),statusEl=$("#status"),whoEl=$("#who"),chipEl=$("#chip");
-const codeBox=$("#code"),nextBox=$("#nextCode"),leftEl=$("#left"),ringBtn=$("#ringBtn"),nextBtn=$("#nextBtn"),hintEl=$("#hint");
-const ringR=$("#ringR"),ringL=$("#ringL"),clearBtn=$("#clear");
-const st={p:null,id:0,cache:new Map(),counter:-1,sec:-1,raf:0,pending:null,sig:"",layout:""};
-const STATUS={idle:["info","密钥仅保存在内存中，不会写入存储，也不会联网。"],ok:["check","密钥有效，正在实时生成验证码。"]};
-
-function setStatus(kind,text){
-  statusEl.dataset.k=kind;
-  statusEl.querySelector("use").setAttribute("href","#"+(kind==="err"||kind==="soft"?"warn":STATUS[kind][0]));
-  statusEl.querySelector("span").textContent=text||STATUS[kind][1];
-}
-function mountDigits(box,groups){
-  box.replaceChildren(...groups.map(n=>{
-    const g=document.createElement("span");g.className="grp";
-    for(let i=0;i<n;i++){const d=document.createElement("span");d.className="dg";g.append(d)}
-    return g;
-  }));
-}
-function setDigits(box,str,animate){
-  box.querySelectorAll(".dg").forEach((slot,i)=>{
-    const ch=str[i],cur=slot.lastElementChild;
-    if(cur&&cur.textContent===ch)return;
-    const n=document.createElement("span");n.className="dn";n.textContent=ch;slot.append(n);
-    if(!cur)return;
-    if(!animate||motion.matches){cur.remove();return}
-    play(n,[{transform:"translateY(55%) scale(.8)",opacity:0},{transform:"none",opacity:1}],{delay:i*22,fill:"backwards"});
-    const o=play(cur,[{transform:"none",opacity:1},{transform:"translateY(-55%) scale(.8)",opacity:0}],{duration:260,easing:"cubic-bezier(.4,0,.2,1)",delay:i*22,fill:"both"});
-    o.onfinish=()=>cur.remove();
-  });
-}
-function layoutFor(digits){return digits===8?[4,4]:digits===7?[3,4]:[3,3]}
-function ensureLayout(digits){
-  const key=String(digits);
-  if(st.layout===key)return;
-  st.layout=key;
-  card.style.setProperty("--k",digits===8?".15":digits===7?".165":".19");
-  mountDigits(codeBox,layoutFor(digits));mountDigits(nextBox,layoutFor(digits));
-}
-function drawRing(f){
-  const a=f*360;
-  ringR.style.transform=`rotate(${Math.min(a,180)-180}deg)`;
-  ringL.style.transform=`rotate(${Math.max(a,180)-360}deg)`;
-}
-function showIdle(){
-  cancelAnimationFrame(st.raf);
-  Object.assign(st,{p:null,raf:0,counter:-1,sec:-1,pending:null,sig:""});
-  st.id++;st.cache.clear();
-  ensureLayout(6);
-  setDigits(codeBox,"••••••",false);setDigits(nextBox,"••••••",false);
-  drawRing(0);
-  leftEl.textContent="--";
-  whoEl.textContent="尚未添加密钥";
-  chipEl.classList.add("off");
-  card.classList.remove("warn","crit");
-  card.classList.add("idle");
-  ringBtn.disabled=nextBtn.disabled=true;
-}
-function start(p){
-  if(p.sig===st.sig)return;
-  cancelAnimationFrame(st.raf);
-  st.id++;st.p=p;st.sig=p.sig;st.cache.clear();st.counter=-1;st.sec=-1;st.pending=null;
-  ensureLayout(p.digits);
-  whoEl.textContent=p.who;
-  chipEl.textContent=`${p.algo} · ${p.digits} 位 · ${p.period} 秒`;
-  chipEl.classList.remove("off");
-  card.classList.remove("idle");
-  ringBtn.disabled=nextBtn.disabled=false;
-  tick();
-}
-async function prime(counter){
-  const id=st.id,p=st.p;
-  await engineReady;
-  for(const c of[counter,counter+1,counter+2]){
-    if(st.cache.has(c))continue;
-    const code=await totp(p,c,hmacEngine);
-    if(id!==st.id)return;
-    st.cache.set(c,code);
+  if(!raw.trim())return{};
+  if(raw.length>2048)return{err:'输入过长，请只粘贴密钥或链接'};
+  let s=raw.trim(),algo='SHA-1',digits=6,period=30,label='';
+  if(/^otpauth:/i.test(s)){
+    let u;try{u=new URL(s)}catch(e){return{err:'链接格式不正确'}}
+    if(u.hostname.toLowerCase()!=='totp')return{err:'仅支持基于时间的 TOTP 链接'};
+    const p=u.searchParams;s=p.get('secret');
+    if(!s)return{err:'链接缺少 secret 参数'};
+    if(p.has('algorithm')){
+      algo={SHA1:'SHA-1',SHA256:'SHA-256',SHA512:'SHA-512'}[p.get('algorithm').toUpperCase().replace('-','')];
+      if(!algo)return{err:'不支持的算法：'+p.get('algorithm').slice(0,12)}
+    }
+    if(p.has('digits')){digits=Number(p.get('digits'));if(!(Number.isInteger(digits)&&digits>=6&&digits<=8))return{err:'位数须为 6–8'}}
+    if(p.has('period')){period=Number(p.get('period'));if(!(Number.isInteger(period)&&period>=1&&period<=300))return{err:'周期须为 1–300 秒'}}
+    let l;try{l=decodeURIComponent(u.pathname.replace(/^\/+/,''))}catch(e){l=u.pathname.replace(/^\/+/,'')}
+    const i=l.indexOf(':');
+    const iss=p.get('issuer')||(i>0?l.slice(0,i):'');
+    const acc=i>=0?l.slice(i+1).trim():l.trim();
+    label=[iss,acc].filter(Boolean).join(' · ');
   }
-  st.pending=null;
+  const c=s.toUpperCase().replace(/[\s\-_]+/g,'').replace(/=+$/,'');
+  if(!c)return/^otpauth:/i.test(raw.trim())?{err:'链接中的 secret 为空'}:{};
+  const bad=c.match(/[^A-Z2-7]/);
+  if(bad)return{err:'含无效字符“'+bad[0]+'”，仅支持 A–Z 与 2–7'};
+  if(c.length>1024)return{err:'密钥过长'};
+  if(c.length<8)return{soft:'密钥过短，至少 8 位'};
+  if([1,3,6].includes(c.length%8))return{soft:'密钥长度不正确，请检查是否漏字符'};
+  if(!(window.crypto&&crypto.subtle))return{err:'当前环境不支持加密接口，请使用 HTTPS 打开'};
+  const key=dec(c);
+  const ck=crypto.subtle.importKey('raw',key,{name:'HMAC',hash:algo},false,['sign']);
+  ck.catch(()=>{});
+  return{cfg:{ck,algo,digits,period,label}};
 }
-function renderCodes(counter){
-  const animate=st.counter!==-1;
-  st.counter=counter;
-  setDigits(codeBox,st.cache.get(counter),animate);
-  setDigits(nextBox,st.cache.get(counter+1),animate);
-  if(animate)play(ringBtn,[{transform:"scale(.96)"},{transform:"scale(1)"}]);
-  for(const k of st.cache.keys())if(k<counter-1)st.cache.delete(k);
-}
-function updateLeft(rem){
-  const sec=Math.ceil(rem);
-  if(sec===st.sec)return;
-  st.sec=sec;
-  leftEl.textContent=sec+"s";
-  card.classList.toggle("warn",sec<=5&&sec>2);
-  card.classList.toggle("crit",sec<=2);
-  if(sec<=5)play(ringBtn,[{transform:"scale(1)"},{transform:"scale(1.045)"},{transform:"scale(1)"}]);
-}
-function tick(){
-  st.raf=0;
-  if(!st.p||document.hidden)return;
-  const p=st.p,t=Date.now()/1000,counter=Math.floor(t/p.period),rem=p.period-(t%p.period);
-  drawRing(rem/p.period);
-  updateLeft(rem);
-  if(counter!==st.counter){
-    if(st.cache.has(counter)&&st.cache.has(counter+1)){
-      renderCodes(counter);
-      st.pending=prime(counter);
-    }else if(!st.pending)st.pending=prime(counter);
-  }
-  st.raf=requestAnimationFrame(tick);
-}
-document.addEventListener("visibilitychange",()=>{
-  cancelAnimationFrame(st.raf);st.raf=0;
-  if(!document.hidden)tick();
-});
-addEventListener("pageshow",()=>{cancelAnimationFrame(st.raf);st.raf=0;tick()});
 
-function shake(){
-  play(inputCard,[{transform:"translateX(0)"},{transform:"translateX(-10px)"},{transform:"translateX(8px)"},{transform:"translateX(-5px)"},{transform:"translateX(0)"}],{duration:440,easing:"cubic-bezier(.36,.07,.19,.97)"});
+async function hotp(cfg,step){
+  const key=await cfg.ck,b=new ArrayBuffer(8),dv=new DataView(b);
+  dv.setUint32(0,Math.floor(step/4294967296));dv.setUint32(4,step>>>0);
+  const h=new Uint8Array(await crypto.subtle.sign('HMAC',key,b)),o=h[h.length-1]&15;
+  const n=(((h[o]&127)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3])>>>0;
+  return String(n%(10**cfg.digits)).padStart(cfg.digits,'0');
 }
-function onInput(e){
-  const r=parse(input.value);
-  clearBtn.disabled=!input.value;
-  if(r.empty){showIdle();setStatus("idle");return}
-  if(r.error){
-    showIdle();
-    setStatus(r.soft?"soft":"err",r.error);
-    if(!r.soft)shake();
+const fmt=c=>{const m=Math.ceil(c.length/2);return c.slice(0,m)+' '+c.slice(m)};
+
+let base=Date.now()-performance.now(),hid=false,transient='',noteT=0;
+function now(){
+  const w=Date.now(),m=base+performance.now();
+  if(Math.abs(w-m)>1500){base=w-performance.now();if(!hid)flash('系统时间已变化，已重新校准')}
+  hid=false;
+  return base+performance.now();
+}
+function flash(t){transient=t;drawNote();clearTimeout(noteT);noteT=setTimeout(()=>{transient='';drawNote()},4000)}
+let clockBad=false;
+function drawNote(){note.textContent=transient||(clockBad?'系统时间似乎不正确，验证码可能无效':'')}
+
+let cfg=null,curStep=NaN,cur='',lastSec=-1,lastWarn=null,barT=0;
+
+async function gen(c,step){
+  let a,b;
+  try{[a,b]=await Promise.all([hotp(c,step),hotp(c,step+1)])}
+  catch(e){if(cfg===c){showMsg({err:'无法生成验证码，请检查密钥'});cfg=null;draw(null)}return}
+  if(cfg!==c||step!==curStep)return;
+  const changed=cur!==a;
+  cur=a;
+  codeEl.style.setProperty('--n',a.length+1);
+  codeEl.textContent=fmt(a);nxt.textContent=fmt(b);
+  codeSr.textContent='验证码 '+a.split('').join(' ');
+  stage.removeAttribute('data-empty');cp.disabled=false;
+  if(changed&&!reduce()){
+    codeEl.animate([{opacity:0,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'});
+    bar.style.transition='transform .4s cubic-bezier(.2,.8,.2,1)';
+    clearTimeout(barT);barT=setTimeout(()=>{bar.style.transition=''},420);
+  }
+}
+
+function draw(c){
+  curStep=NaN;cur='';lastSec=-1;lastWarn=null;
+  cp.disabled=!c;
+  if(!c){
+    stage.setAttribute('data-empty','');stage.removeAttribute('data-warn');
+    codeEl.textContent='––– –––';codeEl.style.setProperty('--n',7);nxt.textContent='––– –––';
+    codeSr.textContent='暂无验证码';secEl.textContent='—';bar.style.transform='scaleX(0)';
+    who.textContent='粘贴密钥，即刻生成';
+    chips.className='chips dim';chips.innerHTML='<li>SHA-1</li><li>6 位</li><li>30 秒</li>';
     return;
   }
-  start(r);
-  setStatus("ok");
-  if(e&&e.inputType==="insertFromPaste")input.blur();
+  who.textContent=c.label||'一次性验证码';
+  chips.className='chips';
+  chips.innerHTML='';
+  [c.algo,c.digits+' 位',c.period+' 秒'].forEach(t=>{const li=document.createElement('li');li.textContent=t;chips.appendChild(li)});
 }
-input.addEventListener("input",onInput);
-input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();input.blur()}});
-clearBtn.addEventListener("click",()=>{input.value="";onInput();});
-$("#paste").addEventListener("click",async()=>{
-  try{
-    input.value=await navigator.clipboard.readText();
-    onInput({inputType:"insertFromPaste"});
-  }catch{
-    setStatus("soft","无法读取剪贴板，请长按输入框手动粘贴。");
-    input.focus();
-  }
-});
 
-async function copyText(t){
-  try{await navigator.clipboard.writeText(t);return true}catch{}
-  const ta=document.createElement("textarea");
-  ta.value=t;ta.readOnly=true;
-  ta.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text";
-  document.body.append(ta);ta.select();ta.setSelectionRange(0,t.length);
-  let ok=false;
-  try{ok=document.execCommand("copy")}catch{}
-  ta.remove();
-  return ok;
+function tick(){
+  const t=now();
+  const bad=t<1.7e12;
+  if(bad!==clockBad){clockBad=bad;drawNote()}
+  if(cfg){
+    const ms=cfg.period*1000,step=Math.floor(t/ms);
+    if(step!==curStep){curStep=step;gen(cfg,step)}
+    const rem=ms-(t%ms);
+    bar.style.transform='scaleX('+(rem/ms)+')';
+    const s=Math.ceil(rem/1000);
+    if(s!==lastSec){lastSec=s;secEl.textContent=s+' 秒'}
+    const w=rem<=Math.min(5000,ms/3);
+    if(w!==lastWarn){lastWarn=w;stage.toggleAttribute('data-warn',w)}
+  }
 }
-let hintTimer=0;
-async function copy(offset){
-  const code=st.p&&st.cache.get(st.counter+offset);
-  if(!code)return;
-  const ok=await copyText(code);
-  hintEl.querySelector(".b").innerHTML=`<svg class="i"><use href="#${ok?"check":"warn"}"/></svg>${ok?"已复制到剪贴板":"复制失败，请手动输入"}`;
-  hintEl.dataset.s=ok?"done":"fail";
-  clearTimeout(hintTimer);
-  hintTimer=setTimeout(()=>{delete hintEl.dataset.s},1800);
+function loop(){tick();requestAnimationFrame(loop)}
+
+function showMsg(r){
+  const text=r.err||r.soft||'';
+  msg.className='msg'+(r.err?' err':'');
+  msg.innerHTML=text?(r.err?WARN_ICON:INFO_ICON)+'<span></span>':'';
+  if(text)msg.lastChild.textContent=text;
+  k.setAttribute('aria-invalid',r.err?'true':'false');
+}
+
+let hadErr=false;
+function onInput(){
+  const r=parse(k.value);
+  x.hidden=!k.value;
+  showMsg(r);
+  if(r.err&&!hadErr)buzz(18);
+  hadErr=!!r.err;
+  cfg=r.cfg||null;
+  draw(cfg);
+  if(cfg)tick();
+}
+k.addEventListener('input',onInput);
+x.addEventListener('click',()=>{k.value='';onInput();k.focus()});
+
+let doneT=0;
+function done(ok){
+  clearTimeout(doneT);
   if(ok){
-    if(navigator.vibrate)navigator.vibrate(12);
-    play(offset?nextBox:codeBox,[{transform:"scale(1)"},{transform:"scale(1.09)"},{transform:"scale(1)"}]);
+    cp.setAttribute('data-done','');cpt.textContent='已复制';ico.innerHTML=ICON_OK;
+    live.textContent='验证码已复制';
+    if(!reduce())ico.animate([{transform:'scale(.5)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.2,1.4,.4,1)'});
+    doneT=setTimeout(()=>{cp.removeAttribute('data-done');cpt.textContent='复制';ico.innerHTML=ICON_COPY;live.textContent=''},1800);
   }
 }
-ringBtn.addEventListener("click",()=>copy(0));
-nextBtn.addEventListener("click",()=>copy(1));
+function selectCode(){
+  try{const r=document.createRange();r.selectNodeContents(codeEl);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}
+}
+async function copy(){
+  if(!cur)return;
+  const v=cur;let ok=false;
+  try{await navigator.clipboard.writeText(v);ok=true}catch(e){
+    try{
+      const ta=document.createElement('textarea');ta.value=v;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();
+    }catch(e2){ok=false}
+  }
+  if(ok){buzz(12);done(true)}
+  else{buzz([20,40,20]);selectCode();flash('无法访问剪贴板，已选中验证码，请手动复制');live.textContent='复制失败，已选中验证码'}
+}
+cp.addEventListener('click',copy);
+codeEl.addEventListener('click',copy);
 
-showIdle();
-setStatus("idle");
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=true;else tick()});
+addEventListener('pageshow',()=>{hid=true;tick()});
+addEventListener('focus',tick);
+addEventListener('resize',tick);
+
+k.value='';
+loop();
 </script>
 </body>
 </html>
