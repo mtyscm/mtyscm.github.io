@@ -351,6 +351,16 @@ html,body{
   .card{padding:14px}
   .well{margin-top:10px}
 }
+.note{
+  grid-column:1/-1;
+  text-align:center;
+}
+.note p{
+  margin:8px 0 0;
+  font-size:15px;
+  line-height:1.5;
+  opacity:.8;
+}
 @keyframes rise{
   from{opacity:0;transform:translate3d(0,28px,0) scale(.94)}
   to{opacity:1;transform:none}
@@ -380,32 +390,7 @@ html,body{
 </svg>
 <img id="bg" class="bg" src="https://eo-img.521799.xyz/i/pc/img75.webp" alt="" decoding="async" fetchpriority="high" referrerpolicy="no-referrer" draggable="false">
 <main class="stage">
-  <div class="wrap">
-    <section class="card" style="--i:0" aria-labelledby="l1">
-      <div class="head">
-        <span class="chip c1" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span>
-        <h2 class="label" id="l1">密码</h2>
-        <button class="btn" type="button" data-target="v1" data-name="密码" data-state="idle" aria-label="复制密码">
-          <span class="s s-idle"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制</span>
-          <span class="s s-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>已复制</span>
-          <span class="s s-err"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg>重试</span>
-        </button>
-      </div>
-      <div class="well"><code class="val" id="v1">YjFWkfuFIrBJq#8W</code></div>
-    </section>
-    <section class="card" style="--i:1" aria-labelledby="l2">
-      <div class="head">
-        <span class="chip c2" aria-hidden="true"><svg class="ic"><use href="#i-text"/></svg></span>
-        <h2 class="label" id="l2">字符串</h2>
-        <button class="btn" type="button" data-target="v2" data-name="字符串" data-state="idle" aria-label="复制字符串">
-          <span class="s s-idle"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制</span>
-          <span class="s s-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>已复制</span>
-          <span class="s s-err"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg>重试</span>
-        </button>
-      </div>
-      <div class="well"><code class="val" id="v2">sjjjdjd</code></div>
-    </section>
-  </div>
+  <div class="wrap" id="wrap"></div>
 </main>
 <p class="sr" id="live" role="status" aria-live="polite"></p>
 <script>
@@ -414,6 +399,73 @@ html,body{
   var img=document.getElementById('bg');
   var timers=new WeakMap();
   var liveTimer=0;
+
+  var wrap=document.getElementById('wrap');
+  var tpl='<div class="head"><span class="chip" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><h2 class="label"></h2><button class="btn" type="button" data-state="idle"><span class="s s-idle"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制</span><span class="s s-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>已复制</span><span class="s s-err"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg>重试</span></button></div><div class="well"><code class="val"></code></div>';
+
+  function parse(text){
+    var out=[];
+    text.replace(/^\uFEFF/,'').split(/\r?\n/).forEach(function(line){
+      var a=line.indexOf('：');
+      var b=line.indexOf(':');
+      var i=a<0?b:(b<0?a:Math.min(a,b));
+      if(i<1){return}
+      var label=line.slice(0,i).trim();
+      var value=line.slice(i+1).trim();
+      if(label&&value){out.push({label:label,value:value})}
+    });
+    return out;
+  }
+
+  function showNote(title,body){
+    var card=document.createElement('section');
+    card.className='card note';
+    card.style.setProperty('--i','0');
+    var h=document.createElement('h2');
+    h.className='label';
+    h.textContent=title;
+    var p=document.createElement('p');
+    p.textContent=body;
+    card.appendChild(h);
+    card.appendChild(p);
+    wrap.appendChild(card);
+  }
+
+  function render(items){
+    var frag=document.createDocumentFragment();
+    items.forEach(function(item,n){
+      var card=document.createElement('section');
+      card.className='card';
+      card.style.setProperty('--i',String(n));
+      card.setAttribute('aria-labelledby','l'+n);
+      card.innerHTML=tpl;
+      var chip=card.querySelector('.chip');
+      chip.classList.add(n%2?'c2':'c1');
+      chip.querySelector('use').setAttribute('href',n%2?'#i-text':'#i-key');
+      var label=card.querySelector('.label');
+      label.id='l'+n;
+      label.textContent=item.label;
+      var val=card.querySelector('.val');
+      val.id='v'+n;
+      val.textContent=item.value;
+      var btn=card.querySelector('.btn');
+      btn.dataset.target='v'+n;
+      btn.dataset.name=item.label;
+      btn.setAttribute('aria-label','复制'+item.label);
+      frag.appendChild(card);
+    });
+    wrap.appendChild(frag);
+  }
+
+  fetch('n.txt',{cache:'no-store'}).then(function(res){
+    if(!res.ok){throw new Error('http')}
+    return res.text();
+  }).then(function(text){
+    var items=parse(text);
+    if(items.length){render(items)}else{showNote('n.txt 里没有内容','每行写成“标签：值”。')}
+  }).catch(function(){
+    showNote('无法读取 n.txt','请把 n.txt 放在与本页相同的目录，并通过 http 访问。');
+  });
 
   function hideBg(){img.hidden=true}
   img.addEventListener('error',hideBg,{once:true});
