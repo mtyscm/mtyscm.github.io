@@ -1,214 +1,309 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none'">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme:dark)">
-<title>验证码</title>
+<meta name="theme-color" content="#f6f6f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<meta name="referrer" content="no-referrer">
+<title>Authenticator</title>
 <style>
-:root{--bg:#f7f7f5;--panel:#fff;--sunk:#f0f0ed;--line:#0000000f;--edge:#0000001a;--ink:#1b1b1d;--mute:#66666d;--acc:#5561c9;--on:#fff;--warn:#b54708;--bad:#c4323a;--shade:0 1px 2px #0000000a,0 8px 24px -12px #0000001f}
-@media(prefers-color-scheme:dark){:root{--bg:#0e0e0f;--panel:#171718;--sunk:#1f1f21;--line:#ffffff0f;--edge:#ffffff1a;--ink:#eeeef0;--mute:#98989f;--acc:#7c86e8;--on:#0e0e12;--warn:#f0a45d;--bad:#f2777c;--shade:inset 0 1px 0 #ffffff08}}
+:root{color-scheme:light dark;--bg:#f6f6f6;--cd:#fff;--fl:#ececec;--tx:#111;--t2:#5c5c5c;--ac:#0a5fd6;--on:#fff;--ok:#17703a;--er:#c62828;--wn:#a85400;--r:28px;--e:cubic-bezier(.22,.25,0,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--cd:#1c1c1e;--fl:#2b2b2d;--tx:#f2f2f2;--t2:#a3a3a8;--ac:#7db3ff;--on:#00204a;--ok:#6fd195;--er:#ff8a80;--wn:#ffb74d}}
+@supports(corner-shape:squircle){:root{--r:38px}.cd,.fld,.dock{corner-shape:squircle}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,Roboto,system-ui,sans-serif;min-height:100dvh;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-main{max-width:440px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-header{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 2px}
-h1{font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
-header span,.mute{color:var(--mute);font-size:12px}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shade)}
-.field{display:flex;align-items:center;padding:2px 2px 2px 12px;border-color:var(--edge);transition:border-color .15s}
-.field:focus-within{border-color:var(--acc)}
-.field.bad{border-color:var(--bad)}
-input{flex:1;min-width:0;height:48px;border:0;outline:0;background:none;color:inherit;font:16px ui-monospace,"Roboto Mono",monospace}
-input.mask:not(:placeholder-shown){-webkit-text-security:disc}
-input::placeholder{color:var(--mute);font:14px Roboto,system-ui,sans-serif}
-button{font:500 13px Inter,Roboto,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-width:44px;min-height:44px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s,background .12s,opacity .12s}
-button:active{transform:scale(.97);background:var(--sunk)}
-button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-button:disabled{opacity:.4;pointer-events:none}
-[hidden]{display:none!important}
-#msg{min-height:18px;padding:0 4px;margin:-3px 0}
-#msg.bad{color:var(--bad)}
-.out{overflow:hidden}
-.top{display:flex;justify-content:space-between;gap:12px;padding:12px 16px 0}
-#who{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
-#left{font-variant-numeric:tabular-nums;white-space:nowrap}
-#code{width:100%;padding:14px 8px;font:500 clamp(40px,13vw,60px)/1.15 Inter,Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;gap:.28em;white-space:nowrap}
-#code:disabled{color:var(--mute)}
-.long#code{font-size:clamp(34px,11vw,52px)}
-.track{height:2px;margin:0 16px;background:var(--sunk);border-radius:2px;overflow:hidden}
-#bar{height:100%;background:var(--acc);transform-origin:left;transform:scaleX(0)}
-.warn #bar{background:var(--warn)}
-.warn #left{color:var(--warn);font-weight:600}
-.row{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 16px;gap:8px}
-#next{font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);margin-left:6px}
-#copy{background:var(--acc);color:var(--on);padding:0 20px;min-width:128px}
-#copy:active{background:var(--acc);opacity:.85}
-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:0 4px}
-@media(min-width:600px){main{max-width:860px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:16px;align-content:center;min-height:calc(100dvh - 32px)}header,footer{grid-column:1/-1}.in{align-self:center;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}#code{padding:26px 8px;font-size:clamp(36px,6.4vw,60px)}.long#code{font-size:clamp(30px,5.4vw,52px)}}
-@media(max-height:460px){body{padding-top:6px}main{gap:6px;min-height:0}header{height:24px}#code,.long#code{padding:4px;font-size:36px}.top{padding-top:8px}.row{padding-block:4px}footer{display:none}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);overscroll-behavior:none}
+body{min-height:100dvh;background:var(--bg);color:var(--tx);font:400 16px/1.4 "SamsungOne UI","SamsungOne","One UI Sans",Roboto,"Noto Sans SC","Noto Sans",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.l{flex:1;display:flex;flex-direction:column;padding:0 16px;min-height:0}
+.hero{min-height:clamp(0px,18dvh,168px);display:flex;align-items:flex-end;padding:24px 8px 16px}
+h1{font-size:max(1.75rem,30px);font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.st{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:16px}
+.cd{width:100%;max-width:560px;margin:0 auto;background:var(--cd);border-radius:var(--r);padding:20px 24px 22px;container-type:inline-size}
+.top{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.who{min-width:0;display:flex;flex-direction:column}
+.who b{font-weight:600;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span{color:var(--t2);font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{margin-left:auto;font-size:.8125rem;color:var(--t2);background:var(--fl);border-radius:12px;padding:3px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{display:block;width:100%;min-height:96px;margin:6px 0 14px;padding:8px 0;border:0;border-radius:24px;background:transparent;color:inherit;font:inherit;cursor:default;transition:transform .2s var(--e),background-color .2s var(--e)}
+.code:active:not(:disabled){transform:scale(.97);background:var(--fl)}
+.cv{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .32em;font-size:min(max(2.5rem,56px),15cqw);font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:.02em;transition:color .3s var(--e)}
+.cd[data-s=live] .cv{color:var(--tx)}
+.cd:not([data-s=live]) .cv{color:var(--t2);opacity:.5}
+.cd[data-x] .cv{color:var(--wn)}
+.cd[data-c] .cv{color:var(--ok)}
+.trk{height:6px;border-radius:3px;background:var(--fl);overflow:hidden}
+.trk i{display:block;height:100%;background:var(--ac);transform-origin:0 50%;transform:scaleX(0);will-change:transform;transition:background-color .3s var(--e)}
+.cd[data-x] .trk i{background:var(--wn)}
+.row{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:.9375rem;color:var(--t2);font-variant-numeric:tabular-nums;min-height:1.4em}
+.cd:not([data-s=live]) .row{visibility:hidden}
+.dock{position:sticky;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.hp{max-width:560px;margin:0 auto 8px;padding:0 12px;min-height:1.4em;font-size:.9375rem;color:var(--t2);transition:color .2s var(--e)}
+.dock[data-e] .hp{color:var(--er)}
+.dock[data-c] .hp{color:var(--ok)}
+.fld{max-width:560px;margin:0 auto;height:56px;display:flex;align-items:center;background:var(--fl);border-radius:28px;padding-left:20px;transition:box-shadow .2s var(--e)}
+.fld:focus-within{box-shadow:inset 0 0 0 2px var(--ac)}
+.dock[data-e] .fld{box-shadow:inset 0 0 0 2px var(--er)}
+input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--tx);font:inherit;font-size:max(1.0625rem,17px);-webkit-user-select:text;user-select:text;text-overflow:ellipsis}
+input::placeholder{color:var(--t2);opacity:1}
+.ib{flex:none;width:48px;height:48px;margin-right:4px;border:0;border-radius:24px;background:transparent;color:var(--ac);display:grid;place-items:center;transition:transform .2s var(--e),background-color .2s var(--e)}
+.ib:active{transform:scale(.88);background:var(--cd)}
+.ib[data-m=r]{color:var(--t2)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ib svg{pointer-events:none}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button:focus:not(:focus-visible){outline:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:840px){
+main{flex-direction:row;align-items:center;justify-content:center;gap:24px;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
+.l{padding:0;flex:1 1 52%;justify-content:center}
+.hero{min-height:0;padding:0 8px 20px}
+.st{flex:none;padding:0}
+.cd{margin:0}
+.dock{position:static;flex:1 1 40%;align-self:center;padding:20px;background:var(--cd);border-radius:var(--r);-webkit-backdrop-filter:none;backdrop-filter:none}
+.fld{background:var(--fl)}
+}
+@media(max-height:480px) and (orientation:landscape){.hero{display:none}.code{min-height:72px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(prefers-contrast:more){:root{--line:var(--mute);--edge:var(--ink);--mute:var(--ink)}}
-</style>
-</head>
-<body>
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="p" viewBox="0 0 24 24"><path d="M9 3.5h6V6H9z"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/><path d="M8.5 11.5h7M8.5 15.5h5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+</defs></svg>
 <main>
-<header>
-<h1><svg viewBox="0 0 24 24" aria-hidden="true" style="color:var(--acc)"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg>验证码</h1>
-<span>仅在本机计算</span>
-</header>
-<div class="in">
-<div class="card field" id="field">
-<input id="key" class="mask" aria-label="密钥或 otpauth 链接" aria-describedby="msg" placeholder="粘贴密钥或 otpauth 链接" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
-<button id="eye" aria-label="显示密钥" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-<button id="clear" aria-label="清除密钥" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-<button id="paste">粘贴</button>
+<div class="l">
+<header class="hero"><h1 id="ti"></h1></header>
+<div class="st"><section class="cd" id="cd" data-s="empty">
+<div class="top"><div class="who" id="who" hidden><b id="iss"></b><span id="acc"></span></div><span class="chip" id="chip" hidden></span></div>
+<button class="code" id="cb" type="button" disabled><div class="cv" id="cv"><span></span><span></span></div></button>
+<div class="trk" aria-hidden="true"><i id="bar"></i></div>
+<div class="row" aria-hidden="true"><span id="nx"></span><span id="tl"></span></div>
+</section></div>
 </div>
-<p id="msg" class="mute" role="status"></p>
-</div>
-<section class="card out" id="out" aria-label="当前验证码">
-<div class="top"><span id="who">等待密钥</span><span id="left" class="mute"></span></div>
-<button id="code" disabled aria-label="暂无验证码">––– –––</button>
-<div class="track" aria-hidden="true"><div id="bar"></div></div>
-<div class="row"><span class="mute">下一个<span id="next">–––</span></span><button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg><span id="label" aria-live="polite">复制</span></button></div>
-</section>
-<footer class="mute"><span>不保存、不上传，关闭即清除</span><span id="spec">以设备时间为准</span></footer>
+<footer class="dock" id="dock">
+<p class="hp" id="hp" role="status" aria-live="polite"></p>
+<div class="fld"><input id="in" name="otp-field" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="4096" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-form-type="other"><button class="ib" id="ab" type="button"><svg><use href="#p"/></svg></button></div>
+</footer>
 </main>
+<div class="sr" id="lv" role="status" aria-live="polite"></div>
 <script>
-const $=id=>document.getElementById(id),enc=new TextEncoder()
-const primes=[];for(let n=2;primes.length<80;n++)if(primes.every(p=>n%p))primes.push(n)
-const iroot=(n,k)=>{let x=1n<<BigInt(Math.ceil(n.toString(2).length/Number(k))),y;for(;;){y=((k-1n)*x+n/x**(k-1n))/k;if(y>=x)return x;x=y}}
-const cache={}
-function sha2(data,w){
-const W=BigInt(w),M=(1n<<W)-1n,size=w*2,rounds=w===32?64:80
-const [K,H0]=cache[w]||(cache[w]=[primes.slice(0,rounds).map(p=>iroot(BigInt(p)<<3n*W,3n)&M),primes.slice(0,8).map(p=>iroot(BigInt(p)<<2n*W,2n)&M)])
-const r=w===32?[2,13,22,6,11,25,7,18,3,17,19,10]:[28,34,39,14,18,41,1,8,7,19,61,6]
-const R=(x,n)=>(x>>BigInt(n)|x<<W-BigInt(n))&M
-const m=pad(data,size),H=H0.slice(),s=[]
-for(let o=0;o<m.length;o+=size){
-for(let t=0;t<rounds;t++){
-if(t<16){let v=0n;for(let j=0;j<w/8;j++)v=v<<8n|BigInt(m[o+t*w/8+j]);s[t]=v}
-else{const a=s[t-15],b=s[t-2];s[t]=(s[t-16]+(R(a,r[6])^R(a,r[7])^a>>BigInt(r[8]))+s[t-7]+(R(b,r[9])^R(b,r[10])^b>>BigInt(r[11])))&M}}
-let [a,b,c,d,e,f,g,h]=H
-for(let t=0;t<rounds;t++){
-const x=h+(R(e,r[3])^R(e,r[4])^R(e,r[5]))+(e&f^(M^e)&g)+K[t]+s[t],y=(R(a,r[0])^R(a,r[1])^R(a,r[2]))+(a&b^a&c^b&c)
-h=g;g=f;f=e;e=(d+x)&M;d=c;c=b;b=a;a=(x+y)&M}
-;[a,b,c,d,e,f,g,h].forEach((v,i)=>H[i]=(H[i]+v)&M)}
-return H.flatMap(v=>Array.from({length:w/8},(_,i)=>Number(v>>BigInt(w-8-i*8)&255n)))}
-function pad(d,size){
-const n=Math.ceil((d.length+1+size/8)/size)*size,m=new Uint8Array(n);m.set(d);m[d.length]=128
-let bits=d.length*8;for(let i=n-1;bits;i--){m[i]=bits%256;bits=Math.floor(bits/256)}
-return m}
-function sha1(d){
-const m=new DataView(pad(d,64).buffer),H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],w=[],rot=(x,n)=>x<<n|x>>>32-n
-for(let o=0;o<m.byteLength;o+=64){
-let [a,b,c,e,f]=H
-for(let t=0;t<80;t++){
-w[t]=t<16?m.getInt32(o+t*4):rot(w[t-3]^w[t-8]^w[t-14]^w[t-16],1)
-const q=t<20?(b&c|~b&e)+0x5a827999:t<40?(b^c^e)+0x6ed9eba1:t<60?(b&c|b&e|c&e)+0x8f1bbcdc:(b^c^e)+0xca62c1d6
-const x=rot(a,5)+q+f+w[t]|0;f=e;e=c;c=rot(b,30);b=a;a=x}
-;[a,b,c,e,f].forEach((v,i)=>H[i]=H[i]+v|0)}
-return H.flatMap(v=>[v>>>24,v>>>16&255,v>>>8&255,v&255])}
-function totp(c,counter){
-const hash=c.alg==='SHA1'?sha1:d=>sha2(d,c.alg==='SHA256'?32:64),block=c.alg==='SHA512'?128:64
-const k=new Uint8Array(block);k.set(c.key.length>block?hash(c.key):c.key)
-const msg=new Uint8Array(8);new DataView(msg.buffer).setBigUint64(0,BigInt(counter))
-const h=hash(new Uint8Array([...k.map(x=>x^92),...hash(new Uint8Array([...k.map(x=>x^54),...msg]))]))
-const o=h[h.length-1]&15,n=((h[o]&127)*16777216+(h[o+1]<<16)+(h[o+2]<<8)+h[o+3])%10**c.digits
-return String(n).padStart(c.digits,'0')}
-function parse(text){
-let s=text.trim(),alg='SHA1',digits=6,period=30,who=''
-if(/otpauth-migration:/i.test(s))throw '暂不支持迁移二维码链接，请使用单个账号的密钥'
-const at=s.search(/otpauth:\/\//i)
-if(at>=0){
-const m=s.slice(at).match(/^otpauth:\/\/(\w+)\/?([^?]*)\?(.+)$/i)
-if(!m)throw '链接不完整，请重新复制'
-if(m[1].toLowerCase()!=='totp')throw '仅支持基于时间的验证码（TOTP）'
-const q=new URLSearchParams(m[3].trim()),get=n=>[...q].find(e=>e[0].toLowerCase()===n)?.[1]
-s=get('secret')||''
-alg=(get('algorithm')||alg).toUpperCase().replace('-','')
-digits=Number(get('digits')||digits);period=Number(get('period')||period)
-try{who=decodeURIComponent(m[2])}catch{who=m[2]}
-const iss=get('issuer');if(iss&&!who.startsWith(iss))who=who?iss+':'+who:iss
-if(!/^SHA(1|256|512)$/.test(alg)||![6,7,8].includes(digits)||!Number.isInteger(period)||period<1||period>300)throw '链接中的算法、位数或周期无法识别'}
-s=s.replace(/[\s\-\u200b]/g,'').replace(/=+$/,'').toUpperCase()
-if(!s)throw '没有找到密钥'
-const wrong=s.match(/[^A-Z2-7]/)
-if(wrong)throw `密钥含无效字符“${wrong[0]}”，只能用字母 A–Z 和数字 2–7`
-if(s.length<8||[1,3,6].includes(s.length%8))throw '密钥不完整，请检查是否漏了字符'
-const out=[];let v=0,b=0
-for(const ch of s){v=(v<<5|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch))&4095;b+=5;if(b>=8)out.push(v>>>(b-=8)&255)}
-return{key:new Uint8Array(out),alg,digits,period,who,short:s.length<16}}
-const input=$('key'),still=matchMedia('(prefers-reduced-motion:reduce)')
-let cfg=null,step=-1,code='',timer=0,anim=null,done=0
-const group=s=>{const n=Math.ceil(s.length/2);return[s.slice(0,n),s.slice(n)]}
-const buzz=p=>{try{navigator.userActivation?.hasBeenActive!==false&&navigator.vibrate?.(p)}catch{}}
-const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'mute';$('field').classList.toggle('bad',!!bad);input.setAttribute('aria-invalid',!!bad)}
-function tick(){
-clearTimeout(timer)
-if(!cfg||document.hidden)return
-const now=Date.now(),span=cfg.period*1000,c=Math.floor(now/span),past=now%span,left=Math.ceil((span-past)/1000)
-if(c!==step){
-const rolled=step>=0;step=c;code=totp(cfg,c)
-$('code').replaceChildren(...group(code).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
-$('code').setAttribute('aria-label','验证码 '+[...code].join(' ')+'，点按复制')
-$('next').textContent=group(totp(cfg,c+1)).join(' ')
-if(rolled&&!still.matches)$('code').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})
-sync()}
-$('left').textContent=left+' 秒后更新'
-$('out').classList.toggle('warn',left<=5)
-if(still.matches)$('bar').style.transform=`scaleX(${left/cfg.period})`
-timer=setTimeout(tick,1000-now%1000+8)}
-function sync(){
-anim?.cancel();anim=null
-if(!cfg||still.matches)return
-anim=$('bar').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:cfg.period*1000,fill:'forwards'})
-anim.currentTime=Date.now()%(cfg.period*1000)}
-function update(){
-const raw=input.value
-$('clear').hidden=$('eye').hidden=!raw;$('paste').hidden=!!raw
-clearTimeout(timer);anim?.cancel();cfg=null;step=-1;code='';reset()
-$('out').classList.remove('warn')
-let error=''
-if(raw.trim())try{cfg=parse(raw)}catch(e){error=typeof e==='string'?e:'无法识别，请重新复制'}
-$('code').disabled=$('copy').disabled=!cfg
-$('code').classList.toggle('long',cfg?.digits>6)
-$('who').textContent=cfg?cfg.who||'当前验证码':'等待密钥'
-$('spec').textContent=cfg?`${cfg.alg.replace('SHA','SHA-')}，${cfg.digits} 位，${cfg.period} 秒`:'以设备时间为准'
-if(cfg){say(cfg.short?'密钥偏短，请确认已完整粘贴':'');tick()}
-else{say(error,error);$('code').textContent='––– –––';$('code').setAttribute('aria-label','暂无验证码');$('next').textContent='–––';$('left').textContent='';$('bar').style.transform=''}}
-function reset(){clearTimeout(done);$('label').textContent='复制'}
-function legacy(t){
-const a=document.createElement('textarea'),f=document.activeElement
-a.value=t;a.readOnly=true;a.style.cssText='position:fixed;opacity:0;top:0';document.body.append(a);a.select();a.setSelectionRange(0,t.length)
-let ok=false;try{ok=document.execCommand('copy')}catch{}
-a.remove();f?.focus({preventScroll:true});return ok}
-async function copy(){
-if(!cfg)return
-tick()
-const t=code
-let ok=legacy(t)
-if(!ok)try{await navigator.clipboard.writeText(t);ok=true}catch{}
-reset();buzz(ok?15:[30,50,30])
-if(ok){$('label').textContent='已复制';done=setTimeout(reset,1600)}
-else say('复制失败，请手动输入上面的验证码',true)}
-function mask(on){input.classList.toggle('mask',on);$('eye').setAttribute('aria-pressed',!on);$('eye').setAttribute('aria-label',on?'显示密钥':'隐藏密钥');$('eye').style.color=on?'':'var(--acc)'}
-input.oninput=update
-input.addEventListener('paste',e=>{const t=e.clipboardData?.getData('text');if(t&&/[\r\n]/.test(t)){e.preventDefault();input.value=t.replace(/[\r\n]+/g,' ').trim();update()}})
-input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
-$('copy').onclick=$('code').onclick=copy
-$('eye').onclick=()=>mask(!input.classList.contains('mask'))
-$('clear').onclick=()=>{input.value='';mask(true);update();input.focus()}
-$('paste').onclick=async()=>{
-try{const t=await navigator.clipboard.readText();if(!t.trim())throw 0;input.value=t.replace(/[\r\n]+/g,' ').trim();update();buzz(cfg?10:[30,50,30])}
-catch{input.focus();say('请长按输入框，选择“粘贴”')}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);anim?.pause()}else if(cfg){tick();sync()}})
-still.addEventListener('change',()=>{sync();tick()})
-addEventListener('pagehide',()=>{input.value='';mask(true);update()})
-addEventListener('pageshow',update)
-</script>
-</body>
-</html>
+const P=[];for(let n=2;P.length<80;n++)if(P.every(p=>n%p))P.push(n);
+const isq=n=>{let x=n,y=(x+1n)>>1n;while(y<x){x=y;y=(x+n/x)>>1n}return x};
+const icb=n=>{let x=1n<<BigInt(n.toString(2).length/3+1|0);for(;;){const y=(2n*x+n/(x*x))/3n;if(y>=x)return x;x=y}};
+const CK={};
+function sha2(w,m){
+const W=BigInt(w),M=(1n<<W)-1n,L=w*2,q=w/8,N=w==32?64:80,
+C=CK[w]||(CK[w]={K:P.slice(0,N).map(p=>icb(BigInt(p)<<(3n*W))&M),H:P.slice(0,8).map(p=>isq(BigInt(p)<<(2n*W))&M)}),
+r=w==32?[2,13,22,6,11,25,7,18,3,17,19,10]:[28,34,39,14,18,41,1,8,7,19,61,6],
+R=(x,n)=>(x>>BigInt(n)|x<<W-BigInt(n))&M,
+l=m.length,t=new Uint8Array(Math.ceil((l+1+w/4)/L)*L);
+t.set(m);t[l]=128;
+const bl=BigInt(l)*8n;
+for(let i=0;i<w/4;i++)t[t.length-1-i]=Number(bl>>BigInt(8*i)&255n);
+const h=C.H.slice();
+for(let o=0;o<t.length;o+=L){
+const x=[];
+for(let i=0;i<16;i++){let v=0n;for(let j=0;j<q;j++)v=v<<8n|BigInt(t[o+i*q+j]);x.push(v)}
+for(let i=16;i<N;i++){const s=x[i-15],u=x[i-2];
+x.push((x[i-16]+(R(s,r[6])^R(s,r[7])^s>>BigInt(r[8]))+x[i-7]+(R(u,r[9])^R(u,r[10])^u>>BigInt(r[11])))&M)}
+let[a,b,c,d,e,f,g,k]=h;
+for(let i=0;i<N;i++){
+const t1=(k+(R(e,r[3])^R(e,r[4])^R(e,r[5]))+((e&f)^(~e&M&g))+C.K[i]+x[i])&M,
+t2=((R(a,r[0])^R(a,r[1])^R(a,r[2]))+((a&b)^(a&c)^(b&c)))&M;
+k=g;g=f;f=e;e=(d+t1)&M;d=c;c=b;b=a;a=(t1+t2)&M}
+[a,b,c,d,e,f,g,k].forEach((v,i)=>h[i]=(h[i]+v)&M)}
+const o=new Uint8Array(8*q);
+h.forEach((v,i)=>{for(let j=q-1;j>=0;j--){o[i*q+j]=Number(v&255n);v>>=8n}});
+return o}
+function sha1(m){
+const l=m.length,t=new Uint8Array(Math.ceil((l+9)/64)*64),v=new DataView(t.buffer);
+t.set(m);t[l]=128;
+v.setUint32(t.length-8,Math.floor(l/536870912));v.setUint32(t.length-4,l<<3>>>0);
+let h=[1732584193,4023233417,2562383102,271733878,3285377520];
+const rl=(x,n)=>x<<n|x>>>32-n;
+for(let o=0;o<t.length;o+=64){
+const w=[];
+for(let i=0;i<16;i++)w[i]=v.getUint32(o+i*4);
+for(let i=16;i<80;i++)w[i]=rl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+let[a,b,c,d,e]=h;
+for(let i=0;i<80;i++){
+const f=i<20?b&c|~b&d:i<40?b^c^d:i<60?b&c|b&d|c&d:b^c^d,
+k=i<20?1518500249:i<40?1859775393:i<60?2400959708:3395469782,
+x=rl(a,5)+f+e+k+w[i]|0;
+e=d;d=c;c=rl(b,30);b=a;a=x}
+h=h.map((x,i)=>x+[a,b,c,d,e][i]|0)}
+const o=new Uint8Array(20),dv=new DataView(o.buffer);
+h.forEach((x,i)=>dv.setUint32(i*4,x));
+return o}
+const ALG={SHA1:[sha1,64],SHA256:[m=>sha2(32,m),64],SHA512:[m=>sha2(64,m),128]};
+const cat=(a,b)=>{const r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r};
+function hmac(a,k,m){
+const[H,B]=ALG[a];
+if(k.length>B)k=H(k);
+const p=new Uint8Array(B);p.set(k);
+return H(cat(p.map(x=>x^92),H(cat(p.map(x=>x^54),m))))}
+function totp(a,k,d,p,ms){
+const c=Math.floor(ms/(1000*p)),m=new Uint8Array(8),v=new DataView(m.buffer);
+v.setUint32(0,Math.floor(c/4294967296));v.setUint32(4,c>>>0);
+const h=hmac(a,k,m),o=h[h.length-1]&15;
+return String(((h[o]&127)<<24|h[o+1]<<16|h[o+2]<<8|h[o+3])%10**d).padStart(d,'0')}
+function b32(s){
+let b=0,n=0;const o=[];
+for(const c of s){b=b<<5|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c);n+=5;if(n>=8){n-=8;o.push(b>>n&255);b&=(1<<n)-1}}
+return new Uint8Array(o)}
+function sec(s){
+s=s.replace(/[\s\-=]/g,'').toUpperCase();
+if(/[^A-Z2-7]/.test(s))return{e:'chars'};
+if(s.length>1024)return{e:'long'};
+if(s.length<8)return{t:1};
+return{k:b32(s)}}
+function parse(raw){
+const s=raw.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g,'');
+if(!s)return{s:'empty'};
+const base={alg:'SHA1',d:6,p:30,iss:'',acc:''};
+if(/^otpauth:/i.test(s)){
+let u;
+try{u=new URL(s.replace(/[\r\n\t]+/g,''))}catch{return{s:'invalid',e:'uri'}}
+if(u.host.toLowerCase()!=='totp')return{s:'invalid',e:'type'};
+const q=u.searchParams;
+let l=u.pathname.slice(1);
+try{l=decodeURIComponent(l)}catch{}
+let iss=(q.get('issuer')||'').trim(),acc=l.trim();
+const i=l.indexOf(':');
+if(i>=0){if(!iss)iss=l.slice(0,i).trim();acc=l.slice(i+1).trim()}
+const alg=(q.get('algorithm')||'SHA1').toUpperCase().replace('-','');
+if(!ALG[alg])return{s:'invalid',e:'alg'};
+const d=q.has('digits')?Number(q.get('digits')):6;
+if(!(d>=6&&d<=8&&d%1===0))return{s:'invalid',e:'digits'};
+const p=q.has('period')?Number(q.get('period')):30;
+if(!(p>=1&&p<=3600&&p%1===0))return{s:'invalid',e:'period'};
+if(!q.get('secret'))return{s:'typing'};
+const r=sec(q.get('secret'));
+if(r.e)return{s:'invalid',e:r.e==='chars'?'secret':r.e};
+if(r.t)return{s:'invalid',e:'secret'};
+return{s:'live',k:r.k,alg,d,p,iss,acc}}
+const r=sec(s);
+if(r.e)return{s:'invalid',e:r.e};
+if(r.t)return{s:'typing'};
+return{s:'live',k:r.k,...base}}
+const $=i=>document.getElementById(i),zh=/^zh/i.test(navigator.language||'');
+const T=zh?{ti:'验证码',ph:'密钥或 otpauth 链接',em:'粘贴密钥即可获取验证码',ty:'继续输入',ok:'点按验证码即可复制',cp:'已复制',cf:'无法复制',pa:'粘贴',rs:'重置',nx:'下一个',s:' 秒',d:' 位',cl:'长按输入框进行粘贴',left:'剩余',
+e:{chars:'仅限字母 A–Z 和数字 2–7',long:'内容过长',uri:'链接无效',type:'仅支持基于时间的验证码',alg:'不支持该算法',digits:'位数须为 6 至 8',period:'不支持该周期',secret:'密钥无效'}}
+:{ti:'Authenticator',ph:'Secret key or otpauth link',em:'Paste a secret key to get a code',ty:'Keep typing',ok:'Tap the code to copy',cp:'Copied',cf:'Couldn’t copy',pa:'Paste',rs:'Reset',nx:'Next',s:' s',d:' digits',cl:'Long-press the field to paste',left:'expires in',
+e:{chars:'Use letters A–Z and digits 2–7',long:'Too long',uri:'Link isn’t valid',type:'Only time-based codes are supported',alg:'Unsupported algorithm',digits:'Digits must be 6 to 8',period:'Unsupported period',secret:'Secret key isn’t valid'}};
+document.documentElement.lang=zh?'zh-CN':'en';
+document.title=T.ti;$('ti').textContent=T.ti;$('in').placeholder=T.ph;$('in').setAttribute('aria-label',T.ph);
+const cd=$('cd'),dock=$('dock'),inp=$('in'),ab=$('ab'),hp=$('hp'),bar=$('bar'),cv=$('cv').children,cb=$('cb'),mq=matchMedia('(prefers-reduced-motion:reduce)');
+let R={s:'empty'},S=null,tm=0,step=-1,an=null,cpT=0,cpOn=0,cpErr=0,dn=0,pn=0,seeded=0,fresh=0;
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch{}};
+const grp=c=>{const h=c.length>>1;return[c.slice(0,h),c.slice(h)]};
+const say=t=>{$('lv').textContent='';setTimeout(()=>$('lv').textContent=t,50)};
+function msg(){
+if(cpOn)return cpErr?T.cf:T.cp;
+if(R.s==='invalid')return T.e[R.e];
+if(R.s==='typing')return T.ty;
+if(R.s==='live')return T.ok;
+return T.em}
+function label(){
+if(!S||!S.cur)return'';
+const[a,b]=grp(S.cur);
+return a+' '+b+'. '+T.ok+(S.rem?'. '+T.left+' '+Math.ceil(S.rem/1000)+T.s:'')}
+function paint(){
+const st=R.s;
+cd.dataset.s=st;
+if(st!=='live')cd.removeAttribute('data-x');
+dock.toggleAttribute('data-e',st==='invalid');
+dock.toggleAttribute('data-c',!!cpOn&&!cpErr);
+hp.textContent=msg();
+cb.disabled=st!=='live';
+const has=!!inp.value;
+ab.dataset.m=has?'r':'p';
+ab.setAttribute('aria-label',has?T.rs:T.pa);
+ab.firstChild.firstChild.setAttribute('href',has?'#x':'#p');
+if(st!=='live'){
+const d=['•••','•••'];
+cv[0].textContent=d[0];cv[1].textContent=d[1];
+cb.setAttribute('aria-label','');
+bar.style.transform='scaleX(0)';
+$('who').hidden=$('chip').hidden=true;
+$('nx').textContent=$('tl').textContent=''}
+else{
+$('who').hidden=!(S.iss||S.acc);
+$('iss').textContent=S.iss||S.acc;
+$('acc').textContent=S.iss?S.acc:'';
+const c=[];
+if(S.alg!=='SHA1')c.push(S.alg.replace('SHA','SHA-'));
+if(S.d!==6)c.push(S.d+T.d);
+if(S.p!==30)c.push(S.p+T.s);
+$('chip').hidden=!c.length;
+$('chip').textContent=c.join(' · ')}}
+function tick(force){
+clearTimeout(tm);
+if(!S||document.hidden)return;
+const n=Date.now(),pf=performance.now(),p=S.p*1000,st=Math.floor(n/p),rem=p-n%p,
+jump=Math.abs(n-dn-(pf-pn))>300;
+dn=n;pn=pf;S.rem=rem;
+const rm=mq.matches;
+if(st!==step||force){
+const first=step<0;
+step=st;
+S.cur=totp(S.alg,S.k,S.d,S.p,n);
+S.nxt=totp(S.alg,S.k,S.d,S.p,(st+1)*p);
+const[a,b]=grp(S.cur);
+cv[0].textContent=a;cv[1].textContent=b;
+const[c,d]=grp(S.nxt);
+$('nx').textContent=T.nx+'  '+c+'\u2009'+d;
+cb.setAttribute('aria-label',label());
+if(!first&&!rm&&!document.hidden)$('cv').animate([{opacity:.15,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,.25,0,1)'})}
+const sc=rem/p;
+if(rm){if(an){an.cancel();an=null}bar.style.transform='scaleX('+sc+')'}
+else if(force||jump||fresh||!an||an.playState!=='running'){
+if(an)an.cancel();
+an=bar.animate([{transform:'scaleX('+sc+')'},{transform:'scaleX(0)'}],{duration:rem,easing:'linear',fill:'forwards'})}
+fresh=0;
+cd.toggleAttribute('data-x',rem<=Math.min(5000,p/3));
+$('tl').textContent=Math.ceil(rem/1000)+T.s;
+tm=setTimeout(tick,1008-n%1000)}
+function apply(){
+const prev=R.s,was=S;
+R=parse(inp.value);
+S=R.s==='live'?R:null;
+step=-1;fresh=1;
+if(an){an.cancel();an=null}
+cpOn=0;cpErr=0;clearTimeout(cpT);
+paint();
+if(S)tick(1);else clearTimeout(tm);
+if(R.s==='live'&&prev!=='live')vib(12);
+else if(R.s==='invalid'&&prev!=='invalid')vib([18,40,18])}
+inp.addEventListener('input',apply);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur()});
+ab.addEventListener('click',async()=>{
+if(inp.value){inp.value='';apply();vib(10);inp.focus();return}
+let t='';
+try{if(navigator.clipboard&&navigator.clipboard.readText)t=await navigator.clipboard.readText()}catch{}
+if(t){inp.value=t.slice(0,4096);apply()}
+else{inp.focus();hp.textContent=T.cl}});
+cb.addEventListener('click',async()=>{
+if(!S)return;
+const c=S.cur;let ok=false;
+try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(c);ok=true}}catch{}
+if(!ok){
+const t=document.createElement('textarea');
+t.value=c;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+document.body.appendChild(t);t.select();t.setSelectionRange(0,c.length);
+try{ok=document.execCommand('copy')}catch{}
+t.remove()}
+cpOn=1;cpErr=ok?0:1;
+cd.toggleAttribute('data-c',ok);
+paint();
+say(ok?T.cp:T.cf);
+vib(ok?15:[18,40,18]);
+clearTimeout(cpT);
+cpT=setTimeout(()=>{cpOn=0;cpErr=0;cd.removeAttribute('data-c');paint()},1600)});
+cb.addEventListener('focus',()=>cb.setAttribute('aria-label',label()));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(tm);else tick(1)});
+addEventListener('pageshow',()=>tick(1));
+addEventListener('focus',()=>tick(1));
+mq.addEventListener('change',()=>tick(1));
+paint();
+</script></body></html>
