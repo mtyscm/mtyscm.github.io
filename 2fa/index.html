@@ -1,309 +1,623 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f6f6f6" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <meta name="referrer" content="no-referrer">
-<title>Authenticator</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f6f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Verification code</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f6f6;--cd:#fff;--fl:#ececec;--tx:#111;--t2:#5c5c5c;--ac:#0a5fd6;--on:#fff;--ok:#17703a;--er:#c62828;--wn:#a85400;--r:28px;--e:cubic-bezier(.22,.25,0,1)}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--cd:#1c1c1e;--fl:#2b2b2d;--tx:#f2f2f2;--t2:#a3a3a8;--ac:#7db3ff;--on:#00204a;--ok:#6fd195;--er:#ff8a80;--wn:#ffb74d}}
-@supports(corner-shape:squircle){:root{--r:38px}.cd,.fld,.dock{corner-shape:squircle}}
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);overscroll-behavior:none}
-body{min-height:100dvh;background:var(--bg);color:var(--tx);font:400 16px/1.4 "SamsungOne UI","SamsungOne","One UI Sans",Roboto,"Noto Sans SC","Noto Sans",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-main{min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-.l{flex:1;display:flex;flex-direction:column;padding:0 16px;min-height:0}
-.hero{min-height:clamp(0px,18dvh,168px);display:flex;align-items:flex-end;padding:24px 8px 16px}
-h1{font-size:max(1.75rem,30px);font-weight:600;letter-spacing:-.01em;line-height:1.15}
-.st{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:16px}
-.cd{width:100%;max-width:560px;margin:0 auto;background:var(--cd);border-radius:var(--r);padding:20px 24px 22px;container-type:inline-size}
-.top{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
-.who{min-width:0;display:flex;flex-direction:column}
-.who b{font-weight:600;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who span{color:var(--t2);font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip{margin-left:auto;font-size:.8125rem;color:var(--t2);background:var(--fl);border-radius:12px;padding:3px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.code{display:block;width:100%;min-height:96px;margin:6px 0 14px;padding:8px 0;border:0;border-radius:24px;background:transparent;color:inherit;font:inherit;cursor:default;transition:transform .2s var(--e),background-color .2s var(--e)}
-.code:active:not(:disabled){transform:scale(.97);background:var(--fl)}
-.cv{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .32em;font-size:min(max(2.5rem,56px),15cqw);font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:.02em;transition:color .3s var(--e)}
-.cd[data-s=live] .cv{color:var(--tx)}
-.cd:not([data-s=live]) .cv{color:var(--t2);opacity:.5}
-.cd[data-x] .cv{color:var(--wn)}
-.cd[data-c] .cv{color:var(--ok)}
-.trk{height:6px;border-radius:3px;background:var(--fl);overflow:hidden}
-.trk i{display:block;height:100%;background:var(--ac);transform-origin:0 50%;transform:scaleX(0);will-change:transform;transition:background-color .3s var(--e)}
-.cd[data-x] .trk i{background:var(--wn)}
-.row{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:.9375rem;color:var(--t2);font-variant-numeric:tabular-nums;min-height:1.4em}
-.cd:not([data-s=live]) .row{visibility:hidden}
-.dock{position:sticky;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-.hp{max-width:560px;margin:0 auto 8px;padding:0 12px;min-height:1.4em;font-size:.9375rem;color:var(--t2);transition:color .2s var(--e)}
-.dock[data-e] .hp{color:var(--er)}
-.dock[data-c] .hp{color:var(--ok)}
-.fld{max-width:560px;margin:0 auto;height:56px;display:flex;align-items:center;background:var(--fl);border-radius:28px;padding-left:20px;transition:box-shadow .2s var(--e)}
-.fld:focus-within{box-shadow:inset 0 0 0 2px var(--ac)}
-.dock[data-e] .fld{box-shadow:inset 0 0 0 2px var(--er)}
-input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--tx);font:inherit;font-size:max(1.0625rem,17px);-webkit-user-select:text;user-select:text;text-overflow:ellipsis}
-input::placeholder{color:var(--t2);opacity:1}
-.ib{flex:none;width:48px;height:48px;margin-right:4px;border:0;border-radius:24px;background:transparent;color:var(--ac);display:grid;place-items:center;transition:transform .2s var(--e),background-color .2s var(--e)}
-.ib:active{transform:scale(.88);background:var(--cd)}
-.ib[data-m=r]{color:var(--t2)}
-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.ib svg{pointer-events:none}
-button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-button:focus:not(:focus-visible){outline:0}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(min-width:840px){
-main{flex-direction:row;align-items:center;justify-content:center;gap:24px;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
-.l{padding:0;flex:1 1 52%;justify-content:center}
-.hero{min-height:0;padding:0 8px 20px}
-.st{flex:none;padding:0}
-.cd{margin:0}
-.dock{position:static;flex:1 1 40%;align-self:center;padding:20px;background:var(--cd);border-radius:var(--r);-webkit-backdrop-filter:none;backdrop-filter:none}
-.fld{background:var(--fl)}
+:root{
+color-scheme:light dark;
+--bg:#f6f6f6;--card:#fff;--fg:#0a0a0a;--fg2:#6c6c6c;
+--acc:#0381fe;--acc-t:rgba(3,129,254,.12);
+--fld:#f3f3f3;--track:rgba(0,0,0,.08);--err:#e0453a;
+--press:rgba(0,0,0,.06);--tb:rgba(36,36,36,.92);--tf:#fff;
+--ease:cubic-bezier(.33,0,.67,1);--r:1.75rem
 }
-@media(max-height:480px) and (orientation:landscape){.hero{display:none}.code{min-height:72px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="p" viewBox="0 0 24 24"><path d="M9 3.5h6V6H9z"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/><path d="M8.5 11.5h7M8.5 15.5h5"/></symbol>
-<symbol id="x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
-</defs></svg>
-<main>
-<div class="l">
-<header class="hero"><h1 id="ti"></h1></header>
-<div class="st"><section class="cd" id="cd" data-s="empty">
-<div class="top"><div class="who" id="who" hidden><b id="iss"></b><span id="acc"></span></div><span class="chip" id="chip" hidden></span></div>
-<button class="code" id="cb" type="button" disabled><div class="cv" id="cv"><span></span><span></span></div></button>
-<div class="trk" aria-hidden="true"><i id="bar"></i></div>
-<div class="row" aria-hidden="true"><span id="nx"></span><span id="tl"></span></div>
-</section></div>
+@media (prefers-color-scheme:dark){
+:root{
+--bg:#000;--card:#1f1f1f;--fg:#fafafa;--fg2:#a3a3a3;
+--acc:#3e91ff;--acc-t:rgba(62,145,255,.18);
+--fld:#2b2b2b;--track:rgba(255,255,255,.12);--err:#ff6a5f;
+--press:rgba(255,255,255,.08);--tb:rgba(70,70,70,.96)
+}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);overscroll-behavior-y:contain;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);
+font:400 1rem/1.4 system-ui,"SamsungOne","Samsung Sans",Roboto,"Noto Sans SC","Noto Sans",sans-serif;
+-webkit-font-smoothing:antialiased;touch-action:manipulation
+}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar{
+position:sticky;top:0;z-index:4;
+height:calc(3.5rem + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
+display:flex;align-items:center;justify-content:center;background:var(--bg)
+}
+.bt{font-size:1.0625rem;font-weight:600;opacity:0}
+.wrap{
+width:100%;max-width:35rem;margin:0 auto;
+padding:0 max(1rem,env(safe-area-inset-right,0px)) calc(2rem + env(safe-area-inset-bottom,0px)) max(1rem,env(safe-area-inset-left,0px))
+}
+.hero{display:flex;align-items:flex-end;height:clamp(4.5rem,15dvh,8.5rem);padding:0 .5rem 1rem}
+.hero h1{margin:0;font-size:2.125rem;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+.grid{display:grid;gap:.75rem}
+.card{background:var(--card);border-radius:var(--r);padding:1.25rem}
+.cap{display:block;margin:0 0 .5rem .25rem;font-size:.8125rem;line-height:1.2;font-weight:500;color:var(--fg2)}
+.fd{
+display:flex;align-items:center;min-height:3.5rem;border-radius:1.25rem;background:var(--fld);
+padding-inline:1rem .25rem;box-shadow:inset 0 0 0 2px transparent;
+transition:box-shadow .25s var(--ease)
+}
+.fd:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.fd.bad,.fd.bad:focus-within{box-shadow:inset 0 0 0 2px var(--err)}
+.k{
+flex:1;min-width:0;height:3.5rem;border:0;outline:0;background:none;color:var(--fg);
+font:inherit;font-size:1.0625rem;letter-spacing:.03em;text-transform:uppercase;
+text-overflow:ellipsis;caret-color:var(--acc);font-variant-ligatures:none
+}
+.k::placeholder{color:var(--fg2);opacity:.75;text-transform:none;letter-spacing:0}
+.ib{
+flex:none;width:3rem;height:3rem;padding:0;border:0;border-radius:50%;background:none;color:var(--fg2);
+display:grid;place-items:center;cursor:pointer;transition:background .15s
+}
+.ib:active{background:var(--press)}
+.ib svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib .bg{fill:currentColor;opacity:.16;stroke:none}
+.fd[data-has="1"] .i-p,.fd[data-has="0"] .i-c{display:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.k:focus-visible{outline:0}
+.mw{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.mw.on{grid-template-rows:1fr}
+.mw>div{overflow:hidden;min-height:0}
+.msg{
+margin:0;padding:.625rem .25rem 0;display:flex;gap:.375rem;align-items:flex-start;
+font-size:.8125rem;line-height:1.35;color:var(--err);visibility:hidden;transition:visibility 0s .3s
+}
+.mw.on .msg{visibility:visible;transition-delay:0s}
+.msg svg{flex:none;width:1rem;height:1rem;margin-top:.0625rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cc{container-type:inline-size;padding:0;overflow:hidden}
+.copy{
+display:block;width:100%;padding:1.25rem;border:0;background:none;color:var(--fg);
+font:inherit;text-align:start;cursor:pointer;transition:background .15s
+}
+.copy:active{background:var(--press)}
+.copy:disabled{cursor:default;color:var(--fg)}
+.copy:disabled:active{background:none}
+.copy:focus-visible{outline-offset:-3px;border-radius:var(--r)}
+.r1,.r2,.r3{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.r1{align-items:baseline;min-height:1.1rem;font-size:.8125rem;font-weight:500;color:var(--fg2)}
+.r1 span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r1 span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.r2{margin:.625rem 0 .875rem}
+.dg{
+font-size:clamp(2rem,11vw,3.5rem);font-weight:500;line-height:1.1;letter-spacing:.02em;
+font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--acc);
+transition:color .3s var(--ease),opacity .3s var(--ease)
+}
+@supports (font-size:1cqi){
+.dg{font-size:min(3.5rem,calc((100cqi - 6.5rem) / var(--w,4.3)))}
+}
+.idle .dg{color:var(--fg2);opacity:.4}
+.low .dg{color:var(--err)}
+.rg{
+position:relative;flex:none;width:3.25rem;height:3.25rem;display:grid;place-items:center;
+font-size:.9375rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--acc);
+transition:color .3s var(--ease)
+}
+.rg svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.rg circle{fill:none;stroke-width:4}
+.tr{stroke:var(--track)}
+.ar{stroke:var(--acc);stroke-dasharray:100 100;opacity:0;transition:stroke .3s var(--ease),opacity .3s var(--ease)}
+.on .ar{opacity:1}
+.low .rg{color:var(--err)}
+.low .ar{stroke:var(--err)}
+.nx{display:flex;align-items:baseline;gap:.5rem;min-width:0}
+.nx i{font-style:normal;font-size:.8125rem;font-weight:500;color:var(--fg2)}
+.nx b{
+font-weight:500;font-size:1.0625rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;
+color:var(--fg2);white-space:nowrap;transition:color .3s var(--ease)
+}
+.low .nx b{color:var(--fg)}
+.idle .nx b{opacity:.4}
+.pill{
+flex:none;display:inline-flex;align-items:center;gap:.375rem;height:2.25rem;padding:0 1rem 0 .75rem;
+border-radius:99px;background:var(--acc-t);color:var(--acc);font-size:.9375rem;font-weight:500;
+transition:opacity .25s var(--ease)
+}
+.idle .pill{opacity:.4}
+.pill svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic-ok{display:none}
+.done .ic-ok{display:block}
+.done .ic-copy{display:none}
+.ts{
+position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 2rem);z-index:9;
+max-width:calc(100% - 3rem);padding:.75rem 1.25rem;border-radius:99px;
+background:var(--tb);color:var(--tf);font-size:.9375rem;line-height:1.3;text-align:center;
+opacity:0;transform:translate(-50%,.5rem);pointer-events:none;
+transition:opacity .25s var(--ease),transform .25s var(--ease)
+}
+.ts.on{opacity:1;transform:translate(-50%,0)}
+@supports (animation-timeline:scroll()){
+.bt{animation:bt linear both;animation-timeline:scroll(root block);animation-range:3rem 6rem}
+.hero h1{animation:ht linear both;animation-timeline:scroll(root block);animation-range:0 5rem}
+@keyframes bt{to{opacity:1}}
+@keyframes ht{to{opacity:0;transform:translateY(-.5rem)}}
+}
+@media (orientation:landscape) and (min-width:44rem){
+.wrap{max-width:60rem}
+.grid{grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (orientation:landscape) and (max-height:34rem){
+.hero{display:none}
+.bt{opacity:1;animation:none}
+.bar{height:calc(3rem + env(safe-area-inset-top,0px))}
+.wrap{padding-top:.25rem}
+}
+@media (prefers-reduced-motion:reduce){
+*,::before,::after{transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"><span class="bt" data-t="title"></span></div>
+<div class="wrap">
+<div class="hero"><h1 data-t="title"></h1></div>
+<main class="grid">
+<section class="card">
+<label class="cap" for="k" data-t="label"></label>
+<div class="fd" id="fd" data-has="0">
+<input id="k" class="k" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="2048" aria-describedby="msg" aria-invalid="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
+<button class="ib" id="act" type="button">
+<svg class="i-p" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a1 1 0 0 1 1 1V7H8V5.5a1 1 0 0 1 1-1z"/><path d="M8 5.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-11a2 2 0 0 0-2-2h-1"/></svg>
+<svg class="i-c" viewBox="0 0 24 24" aria-hidden="true"><circle class="bg" cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></svg>
+</button>
 </div>
-<footer class="dock" id="dock">
-<p class="hp" id="hp" role="status" aria-live="polite"></p>
-<div class="fld"><input id="in" name="otp-field" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="4096" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-form-type="other"><button class="ib" id="ab" type="button"><svg><use href="#p"/></svg></button></div>
-</footer>
+<div class="mw" id="mw"><div><p class="msg" id="msg" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span id="mt"></span></p></div></div>
+</section>
+<section class="card cc idle" id="cc">
+<button class="copy" id="cp" type="button" disabled>
+<span class="r1"><span id="who"></span><span id="meta"></span></span>
+<span class="r2">
+<span class="dg" id="dg"></span>
+<span class="rg" aria-hidden="true">
+<svg viewBox="0 0 52 52"><circle class="tr" cx="26" cy="26" r="24" pathLength="100"/><circle class="ar" id="ar" cx="26" cy="26" r="24" pathLength="100"/></svg>
+<span id="sc"></span>
+</span>
+</span>
+<span class="r3">
+<span class="nx"><i data-t="next"></i><b id="nx"></b></span>
+<span class="pill">
+<svg class="ic-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="3"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg>
+<svg class="ic-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>
+<span id="pl" data-t="copy"></span>
+</span>
+</span>
+</button>
+</section>
 </main>
+</div>
+<div class="ts" id="ts" role="status" aria-live="polite"></div>
 <div class="sr" id="lv" role="status" aria-live="polite"></div>
 <script>
-const P=[];for(let n=2;P.length<80;n++)if(P.every(p=>n%p))P.push(n);
-const isq=n=>{let x=n,y=(x+1n)>>1n;while(y<x){x=y;y=(x+n/x)>>1n}return x};
-const icb=n=>{let x=1n<<BigInt(n.toString(2).length/3+1|0);for(;;){const y=(2n*x+n/(x*x))/3n;if(y>=x)return x;x=y}};
-const CK={};
-function sha2(w,m){
-const W=BigInt(w),M=(1n<<W)-1n,L=w*2,q=w/8,N=w==32?64:80,
-C=CK[w]||(CK[w]={K:P.slice(0,N).map(p=>icb(BigInt(p)<<(3n*W))&M),H:P.slice(0,8).map(p=>isq(BigInt(p)<<(2n*W))&M)}),
-r=w==32?[2,13,22,6,11,25,7,18,3,17,19,10]:[28,34,39,14,18,41,1,8,7,19,61,6],
-R=(x,n)=>(x>>BigInt(n)|x<<W-BigInt(n))&M,
-l=m.length,t=new Uint8Array(Math.ceil((l+1+w/4)/L)*L);
-t.set(m);t[l]=128;
-const bl=BigInt(l)*8n;
-for(let i=0;i<w/4;i++)t[t.length-1-i]=Number(bl>>BigInt(8*i)&255n);
-const h=C.H.slice();
-for(let o=0;o<t.length;o+=L){
-const x=[];
-for(let i=0;i<16;i++){let v=0n;for(let j=0;j<q;j++)v=v<<8n|BigInt(t[o+i*q+j]);x.push(v)}
-for(let i=16;i<N;i++){const s=x[i-15],u=x[i-2];
-x.push((x[i-16]+(R(s,r[6])^R(s,r[7])^s>>BigInt(r[8]))+x[i-7]+(R(u,r[9])^R(u,r[10])^u>>BigInt(r[11])))&M)}
-let[a,b,c,d,e,f,g,k]=h;
-for(let i=0;i<N;i++){
-const t1=(k+(R(e,r[3])^R(e,r[4])^R(e,r[5]))+((e&f)^(~e&M&g))+C.K[i]+x[i])&M,
-t2=((R(a,r[0])^R(a,r[1])^R(a,r[2]))+((a&b)^(a&c)^(b&c)))&M;
-k=g;g=f;f=e;e=(d+t1)&M;d=c;c=b;b=a;a=(t1+t2)&M}
-[a,b,c,d,e,f,g,k].forEach((v,i)=>h[i]=(h[i]+v)&M)}
-const o=new Uint8Array(8*q);
-h.forEach((v,i)=>{for(let j=q-1;j>=0;j--){o[i*q+j]=Number(v&255n);v>>=8n}});
-return o}
-function sha1(m){
-const l=m.length,t=new Uint8Array(Math.ceil((l+9)/64)*64),v=new DataView(t.buffer);
-t.set(m);t[l]=128;
-v.setUint32(t.length-8,Math.floor(l/536870912));v.setUint32(t.length-4,l<<3>>>0);
-let h=[1732584193,4023233417,2562383102,271733878,3285377520];
-const rl=(x,n)=>x<<n|x>>>32-n;
-for(let o=0;o<t.length;o+=64){
-const w=[];
+"use strict";
+(()=>{
+const I18N={
+en:{
+title:"Verification code",label:"Secret key",ph:"Secret key or otpauth:// link",
+kind:"Time-based code",next:"Next",copy:"Copy",copied:"Copied",toast:"Copied to clipboard",
+fail:"Couldn’t copy",paste:"Paste",clear:"Clear",idle:"No code. Enter a secret key.",
+meta:(a,d,p)=>`${a} · ${d} digits · ${p} s`,
+aria:(c,s)=>`Copy code ${c}, expires in ${s} seconds`,
+chr:(c,p,h)=>`Invalid character “${c}” at position ${p}. Keys use letters A–Z and digits 2–7.${h?` Did you mean ${h.map(x=>`“${x}”`).join(" or ")}?`:""}`,
+inc:"The key looks incomplete. Check for missing characters.",
+short:"The key is too short. Keys have at least 8 characters.",
+long:"The key is too long.",
+hotp:"Counter-based (HOTP) links aren’t supported. Use a time-based (TOTP) key.",
+uri:"This isn’t a valid otpauth link.",
+nosecret:"The link doesn’t contain a secret key.",
+param:"The link uses an unsupported algorithm, digit count, or period.",
+fatal:"Self-check failed. Codes can’t be generated reliably on this device."
+},
+zh:{
+title:"验证码",label:"密钥",ph:"密钥或 otpauth:// 链接",
+kind:"基于时间的验证码",next:"下一个",copy:"复制",copied:"已复制",toast:"已复制到剪贴板",
+fail:"复制失败",paste:"粘贴",clear:"清除",idle:"暂无验证码，请输入密钥。",
+meta:(a,d,p)=>`${a} · ${d} 位 · ${p} 秒`,
+aria:(c,s)=>`复制验证码 ${c}，${s} 秒后过期`,
+chr:(c,p,h)=>`第 ${p} 个字符“${c}”无效。密钥仅包含字母 A–Z 和数字 2–7。${h?`你是否想输入${h.map(x=>`“${x}”`).join("或")}？`:""}`,
+inc:"密钥似乎不完整，请检查是否缺少字符。",
+short:"密钥太短，至少需要 8 个字符。",
+long:"密钥过长。",
+hotp:"不支持基于计数器（HOTP）的链接，请使用基于时间（TOTP）的密钥。",
+uri:"无效的 otpauth 链接。",
+nosecret:"链接中不包含密钥。",
+param:"链接使用了不支持的算法、位数或周期。",
+fatal:"自检未通过，此设备无法可靠地生成验证码。"
+}
+};
+const lang=String((navigator.languages&&navigator.languages[0])||navigator.language||"en").toLowerCase().startsWith("zh")?"zh":"en";
+const T=I18N[lang];
+
+const P=[];
+for(let n=2;P.length<80;n++){let q=true;for(let i=0;P[i]*P[i]<=n;i++)if(n%P[i]===0){q=false;break}if(q)P.push(n)}
+const iroot=(n,k)=>{let x=1n<<BigInt(Math.ceil(n.toString(2).length/Number(k)));for(;;){const y=((k-1n)*x+n/x**(k-1n))/k;if(y>=x)return x;x=y}};
+const M32=(1n<<32n)-1n,M64=(1n<<64n)-1n;
+const K256=P.slice(0,64).map(p=>Number(iroot(BigInt(p)<<96n,3n)&M32));
+const H256=P.slice(0,8).map(p=>Number(iroot(BigInt(p)<<64n,2n)&M32));
+const K512=P.map(p=>iroot(BigInt(p)<<192n,3n)&M64);
+const H512=P.slice(0,8).map(p=>iroot(BigInt(p)<<128n,2n)&M64);
+
+const pad64=m=>{
+const l=m.length,n=Math.ceil((l+9)/64)*64,u=new Uint8Array(n);
+u.set(m);u[l]=128;
+const v=new DataView(u.buffer);
+v.setUint32(n-8,Math.floor(l/536870912));
+v.setUint32(n-4,(l<<3)>>>0);
+return v;
+};
+const sha1=m=>{
+const v=pad64(m),w=new Uint32Array(80);
+let h0=0x67452301,h1=0xefcdab89|0,h2=0x98badcfe|0,h3=0x10325476,h4=0xc3d2e1f0|0;
+for(let o=0;o<v.byteLength;o+=64){
 for(let i=0;i<16;i++)w[i]=v.getUint32(o+i*4);
-for(let i=16;i<80;i++)w[i]=rl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
-let[a,b,c,d,e]=h;
+for(let i=16;i<80;i++){const x=w[i-3]^w[i-8]^w[i-14]^w[i-16];w[i]=(x<<1)|(x>>>31)}
+let a=h0,b=h1,c=h2,d=h3,e=h4;
 for(let i=0;i<80;i++){
-const f=i<20?b&c|~b&d:i<40?b^c^d:i<60?b&c|b&d|c&d:b^c^d,
-k=i<20?1518500249:i<40?1859775393:i<60?2400959708:3395469782,
-x=rl(a,5)+f+e+k+w[i]|0;
-e=d;d=c;c=rl(b,30);b=a;a=x}
-h=h.map((x,i)=>x+[a,b,c,d,e][i]|0)}
-const o=new Uint8Array(20),dv=new DataView(o.buffer);
-h.forEach((x,i)=>dv.setUint32(i*4,x));
-return o}
-const ALG={SHA1:[sha1,64],SHA256:[m=>sha2(32,m),64],SHA512:[m=>sha2(64,m),128]};
-const cat=(a,b)=>{const r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r};
-function hmac(a,k,m){
-const[H,B]=ALG[a];
-if(k.length>B)k=H(k);
-const p=new Uint8Array(B);p.set(k);
-return H(cat(p.map(x=>x^92),H(cat(p.map(x=>x^54),m))))}
-function totp(a,k,d,p,ms){
-const c=Math.floor(ms/(1000*p)),m=new Uint8Array(8),v=new DataView(m.buffer);
-v.setUint32(0,Math.floor(c/4294967296));v.setUint32(4,c>>>0);
-const h=hmac(a,k,m),o=h[h.length-1]&15;
-return String(((h[o]&127)<<24|h[o+1]<<16|h[o+2]<<8|h[o+3])%10**d).padStart(d,'0')}
-function b32(s){
-let b=0,n=0;const o=[];
-for(const c of s){b=b<<5|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c);n+=5;if(n>=8){n-=8;o.push(b>>n&255);b&=(1<<n)-1}}
-return new Uint8Array(o)}
-function sec(s){
-s=s.replace(/[\s\-=]/g,'').toUpperCase();
-if(/[^A-Z2-7]/.test(s))return{e:'chars'};
-if(s.length>1024)return{e:'long'};
-if(s.length<8)return{t:1};
-return{k:b32(s)}}
-function parse(raw){
-const s=raw.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g,'');
-if(!s)return{s:'empty'};
-const base={alg:'SHA1',d:6,p:30,iss:'',acc:''};
-if(/^otpauth:/i.test(s)){
+let f,k;
+if(i<20){f=(b&c)|(~b&d);k=0x5a827999}
+else if(i<40){f=b^c^d;k=0x6ed9eba1}
+else if(i<60){f=(b&c)|(b&d)|(c&d);k=0x8f1bbcdc}
+else{f=b^c^d;k=0xca62c1d6}
+const t=(((a<<5)|(a>>>27))+f+e+k+w[i])|0;
+e=d;d=c;c=(b<<30)|(b>>>2);b=a;a=t;
+}
+h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;
+}
+const out=new Uint8Array(20),ov=new DataView(out.buffer);
+[h0,h1,h2,h3,h4].forEach((x,i)=>ov.setUint32(i*4,x>>>0));
+return out;
+};
+const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+const sha256=m=>{
+const v=pad64(m),w=new Uint32Array(64),h=H256.map(x=>x|0);
+for(let o=0;o<v.byteLength;o+=64){
+for(let i=0;i<16;i++)w[i]=v.getUint32(o+i*4);
+for(let i=16;i<64;i++){
+const a=w[i-15],b=w[i-2];
+const s0=rotr(a,7)^rotr(a,18)^(a>>>3),s1=rotr(b,17)^rotr(b,19)^(b>>>10);
+w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+}
+let a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+for(let i=0;i<64;i++){
+const S1=rotr(e,6)^rotr(e,11)^rotr(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K256[i]+w[i])|0;
+const S0=rotr(a,2)^rotr(a,13)^rotr(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)|0;
+hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+}
+const s=[a,b,c,d,e,f,g,hh];
+for(let i=0;i<8;i++)h[i]=(h[i]+s[i])|0;
+}
+const out=new Uint8Array(32),ov=new DataView(out.buffer);
+h.forEach((x,i)=>ov.setUint32(i*4,x>>>0));
+return out;
+};
+const M=x=>BigInt.asUintN(64,x);
+const r64=(x,n)=>M((x>>n)|(x<<(64n-n)));
+const sha512=m=>{
+const l=m.length,n=Math.ceil((l+17)/128)*128,u=new Uint8Array(n);
+u.set(m);u[l]=128;
+const v=new DataView(u.buffer);
+v.setUint32(n-8,Math.floor(l/536870912));
+v.setUint32(n-4,(l<<3)>>>0);
+const h=H512.slice(),w=new Array(80);
+for(let o=0;o<n;o+=128){
+for(let i=0;i<16;i++)w[i]=v.getBigUint64(o+i*8);
+for(let i=16;i<80;i++){
+const a=w[i-15],c=w[i-2];
+w[i]=M(w[i-16]+(r64(a,1n)^r64(a,8n)^(a>>7n))+w[i-7]+(r64(c,19n)^r64(c,61n)^(c>>6n)));
+}
+let a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+for(let i=0;i<80;i++){
+const t1=hh+(r64(e,14n)^r64(e,18n)^r64(e,41n))+((e&f)^(~e&g))+K512[i]+w[i];
+const t2=(r64(a,28n)^r64(a,34n)^r64(a,39n))+((a&b)^(a&c)^(b&c));
+hh=g;g=f;f=e;e=M(d+t1);d=c;c=b;b=a;a=M(t1+t2);
+}
+const s=[a,b,c,d,e,f,g,hh];
+for(let i=0;i<8;i++)h[i]=M(h[i]+s[i]);
+}
+const out=new Uint8Array(64),ov=new DataView(out.buffer);
+h.forEach((x,i)=>ov.setBigUint64(i*8,x));
+return out;
+};
+const ALG={
+SHA1:{f:sha1,b:64,n:"SHA-1"},
+SHA256:{f:sha256,b:64,n:"SHA-256"},
+SHA512:{f:sha512,b:128,n:"SHA-512"}
+};
+const hmac=(a,key,msg)=>{
+const f=a.f,b=a.b;
+if(key.length>b)key=f(key);
+const ik=new Uint8Array(b+msg.length),ok=new Uint8Array(b);
+ik.fill(0x36,0,b);ok.fill(0x5c);
+for(let i=0;i<key.length;i++){ik[i]^=key[i];ok[i]^=key[i]}
+ik.set(msg,b);
+const ih=f(ik),o=new Uint8Array(b+ih.length);
+o.set(ok);o.set(ih,b);
+return f(o);
+};
+const hotp=(a,key,c,d)=>{
+const m=new Uint8Array(8),v=new DataView(m.buffer);
+v.setUint32(0,Math.floor(c/4294967296));
+v.setUint32(4,c>>>0);
+const h=hmac(a,key,m),o=h[h.length-1]&15;
+const x=(((h[o]&127)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3])>>>0;
+return String(x%10**d).padStart(d,"0");
+};
+const B32="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const b32=s=>{
+let bits=0,v=0;const out=[];
+for(const ch of s){
+v=(v<<5)|B32.indexOf(ch);bits+=5;
+if(bits>=8){bits-=8;out.push((v>>>bits)&255)}
+v&=(1<<bits)-1;
+}
+return Uint8Array.from(out);
+};
+const V=[
+[59,"94287082","46119246","90693936"],
+[1111111109,"07081804","68084774","25091201"],
+[1111111111,"14050471","67062674","99943326"],
+[1234567890,"89005924","91819424","93441116"],
+[2000000000,"69279037","90698825","38618901"],
+[20000000000,"65353130","77737706","47863826"]
+];
+const selfTest=()=>{
+try{
+const sd=n=>Uint8Array.from("1234567890".repeat(7).slice(0,n),c=>c.charCodeAt(0));
+if(b32("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ").join()!==sd(20).join())return false;
+const ks=[["SHA1",20],["SHA256",32],["SHA512",64]];
+return V.every(v=>ks.every(([a,n],i)=>hotp(ALG[a],sd(n),Math.floor(v[0]/30),8)===v[i+1]));
+}catch{return false}
+};
+
+const STRIP=/[\s\u200b-\u200d\u2060\ufeff\-\u2010-\u2015\u2212]+/g;
+const strip=s=>s.replace(STRIP,"").replace(/=+$/,"");
+const group=s=>s.replace(/(.{4})(?=.)/g,"$1 ");
+const fmt=c=>{const k=c.length===8?4:3;return c.slice(0,k)+" "+c.slice(k)};
+const HINT={"0":["O"],"1":["I","L"],"8":["B"]};
+const W={6:4.3,7:4.9,8:5.5};
+const PH="––– –––";
+const DEF={alg:ALG.SHA1,digits:6,period:30,who:""};
+
+const checkKey=c=>{
+let s="",p=0;
+for(const ch of c){
+p++;
+const u=ch.toUpperCase();
+if(u.length!==1||B32.indexOf(u)<0)return{e:"chr",ch,p};
+s+=u;
+}
+if(s.length>1024)return{e:"long"};
+const r=s.length%8;
+if(r===1||r===3||r===6)return{e:"inc"};
+if(s.length<8)return{e:"short"};
+return{b:b32(s),s};
+};
+const parseUri=str=>{
 let u;
-try{u=new URL(s.replace(/[\r\n\t]+/g,''))}catch{return{s:'invalid',e:'uri'}}
-if(u.host.toLowerCase()!=='totp')return{s:'invalid',e:'type'};
-const q=u.searchParams;
-let l=u.pathname.slice(1);
-try{l=decodeURIComponent(l)}catch{}
-let iss=(q.get('issuer')||'').trim(),acc=l.trim();
-const i=l.indexOf(':');
-if(i>=0){if(!iss)iss=l.slice(0,i).trim();acc=l.slice(i+1).trim()}
-const alg=(q.get('algorithm')||'SHA1').toUpperCase().replace('-','');
-if(!ALG[alg])return{s:'invalid',e:'alg'};
-const d=q.has('digits')?Number(q.get('digits')):6;
-if(!(d>=6&&d<=8&&d%1===0))return{s:'invalid',e:'digits'};
-const p=q.has('period')?Number(q.get('period')):30;
-if(!(p>=1&&p<=3600&&p%1===0))return{s:'invalid',e:'period'};
-if(!q.get('secret'))return{s:'typing'};
-const r=sec(q.get('secret'));
-if(r.e)return{s:'invalid',e:r.e==='chars'?'secret':r.e};
-if(r.t)return{s:'invalid',e:'secret'};
-return{s:'live',k:r.k,alg,d,p,iss,acc}}
-const r=sec(s);
-if(r.e)return{s:'invalid',e:r.e};
-if(r.t)return{s:'typing'};
-return{s:'live',k:r.k,...base}}
-const $=i=>document.getElementById(i),zh=/^zh/i.test(navigator.language||'');
-const T=zh?{ti:'验证码',ph:'密钥或 otpauth 链接',em:'粘贴密钥即可获取验证码',ty:'继续输入',ok:'点按验证码即可复制',cp:'已复制',cf:'无法复制',pa:'粘贴',rs:'重置',nx:'下一个',s:' 秒',d:' 位',cl:'长按输入框进行粘贴',left:'剩余',
-e:{chars:'仅限字母 A–Z 和数字 2–7',long:'内容过长',uri:'链接无效',type:'仅支持基于时间的验证码',alg:'不支持该算法',digits:'位数须为 6 至 8',period:'不支持该周期',secret:'密钥无效'}}
-:{ti:'Authenticator',ph:'Secret key or otpauth link',em:'Paste a secret key to get a code',ty:'Keep typing',ok:'Tap the code to copy',cp:'Copied',cf:'Couldn’t copy',pa:'Paste',rs:'Reset',nx:'Next',s:' s',d:' digits',cl:'Long-press the field to paste',left:'expires in',
-e:{chars:'Use letters A–Z and digits 2–7',long:'Too long',uri:'Link isn’t valid',type:'Only time-based codes are supported',alg:'Unsupported algorithm',digits:'Digits must be 6 to 8',period:'Unsupported period',secret:'Secret key isn’t valid'}};
-document.documentElement.lang=zh?'zh-CN':'en';
-document.title=T.ti;$('ti').textContent=T.ti;$('in').placeholder=T.ph;$('in').setAttribute('aria-label',T.ph);
-const cd=$('cd'),dock=$('dock'),inp=$('in'),ab=$('ab'),hp=$('hp'),bar=$('bar'),cv=$('cv').children,cb=$('cb'),mq=matchMedia('(prefers-reduced-motion:reduce)');
-let R={s:'empty'},S=null,tm=0,step=-1,an=null,cpT=0,cpOn=0,cpErr=0,dn=0,pn=0,seeded=0,fresh=0;
-const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch{}};
-const grp=c=>{const h=c.length>>1;return[c.slice(0,h),c.slice(h)]};
-const say=t=>{$('lv').textContent='';setTimeout(()=>$('lv').textContent=t,50)};
-function msg(){
-if(cpOn)return cpErr?T.cf:T.cp;
-if(R.s==='invalid')return T.e[R.e];
-if(R.s==='typing')return T.ty;
-if(R.s==='live')return T.ok;
-return T.em}
-function label(){
-if(!S||!S.cur)return'';
-const[a,b]=grp(S.cur);
-return a+' '+b+'. '+T.ok+(S.rem?'. '+T.left+' '+Math.ceil(S.rem/1000)+T.s:'')}
-function paint(){
-const st=R.s;
-cd.dataset.s=st;
-if(st!=='live')cd.removeAttribute('data-x');
-dock.toggleAttribute('data-e',st==='invalid');
-dock.toggleAttribute('data-c',!!cpOn&&!cpErr);
-hp.textContent=msg();
-cb.disabled=st!=='live';
-const has=!!inp.value;
-ab.dataset.m=has?'r':'p';
-ab.setAttribute('aria-label',has?T.rs:T.pa);
-ab.firstChild.firstChild.setAttribute('href',has?'#x':'#p');
-if(st!=='live'){
-const d=['•••','•••'];
-cv[0].textContent=d[0];cv[1].textContent=d[1];
-cb.setAttribute('aria-label','');
-bar.style.transform='scaleX(0)';
-$('who').hidden=$('chip').hidden=true;
-$('nx').textContent=$('tl').textContent=''}
-else{
-$('who').hidden=!(S.iss||S.acc);
-$('iss').textContent=S.iss||S.acc;
-$('acc').textContent=S.iss?S.acc:'';
-const c=[];
-if(S.alg!=='SHA1')c.push(S.alg.replace('SHA','SHA-'));
-if(S.d!==6)c.push(S.d+T.d);
-if(S.p!==30)c.push(S.p+T.s);
-$('chip').hidden=!c.length;
-$('chip').textContent=c.join(' · ')}}
-function tick(force){
-clearTimeout(tm);
-if(!S||document.hidden)return;
-const n=Date.now(),pf=performance.now(),p=S.p*1000,st=Math.floor(n/p),rem=p-n%p,
-jump=Math.abs(n-dn-(pf-pn))>300;
-dn=n;pn=pf;S.rem=rem;
-const rm=mq.matches;
-if(st!==step||force){
-const first=step<0;
-step=st;
-S.cur=totp(S.alg,S.k,S.d,S.p,n);
-S.nxt=totp(S.alg,S.k,S.d,S.p,(st+1)*p);
-const[a,b]=grp(S.cur);
-cv[0].textContent=a;cv[1].textContent=b;
-const[c,d]=grp(S.nxt);
-$('nx').textContent=T.nx+'  '+c+'\u2009'+d;
-cb.setAttribute('aria-label',label());
-if(!first&&!rm&&!document.hidden)$('cv').animate([{opacity:.15,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,.25,0,1)'})}
-const sc=rem/p;
-if(rm){if(an){an.cancel();an=null}bar.style.transform='scaleX('+sc+')'}
-else if(force||jump||fresh||!an||an.playState!=='running'){
-if(an)an.cancel();
-an=bar.animate([{transform:'scaleX('+sc+')'},{transform:'scaleX(0)'}],{duration:rem,easing:'linear',fill:'forwards'})}
-fresh=0;
-cd.toggleAttribute('data-x',rem<=Math.min(5000,p/3));
-$('tl').textContent=Math.ceil(rem/1000)+T.s;
-tm=setTimeout(tick,1008-n%1000)}
-function apply(){
-const prev=R.s,was=S;
-R=parse(inp.value);
-S=R.s==='live'?R:null;
-step=-1;fresh=1;
-if(an){an.cancel();an=null}
-cpOn=0;cpErr=0;clearTimeout(cpT);
-paint();
-if(S)tick(1);else clearTimeout(tm);
-if(R.s==='live'&&prev!=='live')vib(12);
-else if(R.s==='invalid'&&prev!=='invalid')vib([18,40,18])}
-inp.addEventListener('input',apply);
-inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur()});
-ab.addEventListener('click',async()=>{
-if(inp.value){inp.value='';apply();vib(10);inp.focus();return}
-let t='';
-try{if(navigator.clipboard&&navigator.clipboard.readText)t=await navigator.clipboard.readText()}catch{}
-if(t){inp.value=t.slice(0,4096);apply()}
-else{inp.focus();hp.textContent=T.cl}});
-cb.addEventListener('click',async()=>{
-if(!S)return;
-const c=S.cur;let ok=false;
-try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(c);ok=true}}catch{}
-if(!ok){
-const t=document.createElement('textarea');
-t.value=c;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
-document.body.appendChild(t);t.select();t.setSelectionRange(0,c.length);
-try{ok=document.execCommand('copy')}catch{}
-t.remove()}
-cpOn=1;cpErr=ok?0:1;
-cd.toggleAttribute('data-c',ok);
-paint();
-say(ok?T.cp:T.cf);
-vib(ok?15:[18,40,18]);
-clearTimeout(cpT);
-cpT=setTimeout(()=>{cpOn=0;cpErr=0;cd.removeAttribute('data-c');paint()},1600)});
-cb.addEventListener('focus',()=>cb.setAttribute('aria-label',label()));
-document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(tm);else tick(1)});
-addEventListener('pageshow',()=>tick(1));
-addEventListener('focus',()=>tick(1));
-mq.addEventListener('change',()=>tick(1));
-paint();
-</script></body></html>
+try{u=new URL(str)}catch{return{e:"uri"}}
+const ty=u.hostname.toLowerCase();
+if(ty==="hotp")return{e:"hotp"};
+if(ty!=="totp")return{e:"uri"};
+const q=u.searchParams,secret=strip(q.get("secret")||"");
+if(!secret)return{e:"nosecret"};
+const alg=ALG[(q.get("algorithm")||"SHA1").toUpperCase().replace("-","")];
+const digits=q.has("digits")?Number(q.get("digits")):6;
+const period=q.has("period")?Number(q.get("period")):30;
+if(!alg||!Number.isInteger(digits)||digits<6||digits>8||!Number.isInteger(period)||period<1||period>3600)return{e:"param"};
+let lab="";
+try{lab=decodeURIComponent(u.pathname.replace(/^\//,""))}catch{lab=u.pathname.replace(/^\//,"")}
+let iss=q.get("issuer")||"",acc=lab;
+const i=lab.indexOf(":");
+if(i>=0){if(!iss)iss=lab.slice(0,i).trim();acc=lab.slice(i+1).trim()}
+return{secret,alg,digits,period,who:[iss,acc].filter(Boolean).join(" · ")};
+};
+
+const $=id=>document.getElementById(id);
+const el={
+k:$("k"),fd:$("fd"),act:$("act"),mw:$("mw"),mt:$("mt"),lv:$("lv"),
+cc:$("cc"),cp:$("cp"),dg:$("dg"),ar:$("ar"),sc:$("sc"),nx:$("nx"),
+who:$("who"),meta:$("meta"),pl:$("pl"),ts:$("ts")
+};
+const S={key:null,alg:DEF.alg,digits:6,period:30,code:"",next:"",step:-1,s:-1,t:0,anim:null,uri:null,et:0,pend:null,shown:false,ok:true};
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+
+document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.title=T.title;
+document.querySelectorAll("[data-t]").forEach(n=>{n.textContent=T[n.dataset.t]});
+el.k.placeholder=T.ph;
+
+const errText=r=>r.e==="chr"?T.chr(r.ch,r.p,HINT[r.ch]):T[r.e];
+const showErr=r=>{
+const t=errText(r);
+el.mt.textContent=t;
+el.mw.classList.add("on");
+el.fd.classList.add("bad");
+el.k.setAttribute("aria-invalid","true");
+el.lv.textContent=t;
+S.shown=true;
+};
+const clearErr=()=>{
+clearTimeout(S.et);S.et=0;S.pend=null;
+el.mw.classList.remove("on");
+el.fd.classList.remove("bad");
+el.k.setAttribute("aria-invalid","false");
+el.lv.textContent="";
+S.shown=false;
+};
+const flush=()=>{
+clearTimeout(S.et);S.et=0;
+const p=S.pend;S.pend=null;
+if(p)showErr(p);
+};
+
+const idle=()=>{
+clearTimeout(S.t);
+if(S.anim){S.anim.cancel();S.anim=null}
+S.code=S.next="";S.step=-1;S.s=-1;
+el.cc.classList.remove("on","low");
+el.cc.classList.add("idle");
+el.cp.disabled=true;
+el.dg.textContent=PH;
+el.nx.textContent=PH;
+el.sc.textContent="";
+el.cp.setAttribute("aria-label",T.idle);
+};
+const ring=(e,ms)=>{
+if(S.anim)S.anim.cancel();
+S.anim=el.ar.animate(
+[{strokeDashoffset:e*100},{strokeDashoffset:100}],
+{duration:ms,easing:RM.matches?`steps(${Math.max(1,Math.ceil(ms/1000))},end)`:"linear",fill:"forwards"}
+);
+};
+const sync=force=>{
+clearTimeout(S.t);
+if(!S.key||document.hidden)return;
+const pm=S.period*1000,now=Date.now(),step=Math.floor(now/pm),left=pm-now%pm;
+const changed=force===true||step!==S.step;
+if(changed){
+S.step=step;
+S.code=hotp(S.alg,S.key,step,S.digits);
+S.next=hotp(S.alg,S.key,step+1,S.digits);
+el.dg.textContent=fmt(S.code);
+el.nx.textContent=fmt(S.next);
+el.cc.classList.add("on");
+ring(1-left/pm,left);
+}
+const s=Math.ceil(left/1000);
+if(changed||s!==S.s){
+S.s=s;
+el.sc.textContent=s;
+el.cc.classList.toggle("low",s<=Math.min(5,Math.max(1,Math.floor(S.period/3))));
+el.cp.setAttribute("aria-label",T.aria(S.code.split("").join(" "),s));
+}
+S.t=setTimeout(sync,left-(s-1)*1000+2);
+};
+const pause=()=>{
+clearTimeout(S.t);
+if(S.anim){S.anim.cancel();S.anim=null}
+};
+const setKey=b=>{
+S.key=b;
+const p=b&&S.uri?S.uri:DEF;
+S.alg=p.alg;S.digits=p.digits;S.period=p.period;
+el.who.textContent=b&&p.who?p.who:T.kind;
+el.meta.textContent=T.meta(p.alg.n,p.digits,p.period);
+el.dg.style.setProperty("--w",W[p.digits]);
+if(!b){idle();return}
+el.cc.classList.remove("idle");
+el.cp.disabled=false;
+S.step=-1;
+sync(true);
+};
+
+const syncAct=()=>{
+const has=el.k.value.length>0;
+el.fd.dataset.has=has?"1":"0";
+el.act.setAttribute("aria-label",has?T.clear:T.paste);
+};
+const onInput=()=>{
+clearTimeout(S.et);S.et=0;S.pend=null;
+let v=el.k.value,pu=null;
+if(/^\s*otpauth:\/\//i.test(v)){
+const u=parseUri(v.trim());
+if(u.e){S.uri=null;setKey(null);showErr(u);syncAct();return}
+pu=u;
+v=el.k.value=group(u.secret);
+}
+syncAct();
+if(!v.trim()){S.uri=null;clearErr();setKey(null);return}
+const r=checkKey(strip(v));
+if(pu&&r.s)S.uri={...pu,s:r.s};
+else if(S.uri&&(!r.s||r.s!==S.uri.s))S.uri=null;
+if(r.e==="chr"){setKey(null);showErr(r)}
+else if(r.e){
+setKey(null);
+if(S.shown)showErr(r);
+else{S.pend=r;S.et=setTimeout(flush,900)}
+}else{clearErr();setKey(r.b)}
+};
+const actClick=async()=>{
+if(el.k.value){el.k.value="";onInput();el.k.focus();return}
+try{
+const t=await navigator.clipboard.readText();
+if(t){el.k.value=t;onInput()}else el.k.focus();
+}catch{el.k.focus()}
+};
+
+let tt=0,dt=0;
+const toast=m=>{
+el.ts.textContent=m;
+el.ts.classList.add("on");
+clearTimeout(tt);
+tt=setTimeout(()=>el.ts.classList.remove("on"),1800);
+};
+const flash=()=>{
+el.cc.classList.add("done");
+el.pl.textContent=T.copied;
+clearTimeout(dt);
+dt=setTimeout(()=>{el.cc.classList.remove("done");el.pl.textContent=T.copy},1600);
+};
+const legacy=t=>{
+const a=document.createElement("textarea");
+a.value=t;
+a.setAttribute("readonly","");
+a.style.cssText="position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+document.body.appendChild(a);
+a.select();
+a.setSelectionRange(0,t.length);
+let ok=false;
+try{ok=document.execCommand("copy")}catch{}
+a.remove();
+return ok;
+};
+const doCopy=async()=>{
+if(!S.code)return;
+const t=S.code;
+let ok=false;
+try{await navigator.clipboard.writeText(t);ok=true}catch{ok=legacy(t)}
+if(ok){
+if(navigator.vibrate)navigator.vibrate(10);
+flash();
+toast(T.toast);
+}else toast(T.fail);
+};
+
+el.k.addEventListener("input",onInput);
+el.k.addEventListener("blur",flush);
+el.k.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.k.blur()}});
+el.act.addEventListener("mousedown",e=>e.preventDefault());
+el.act.addEventListener("click",actClick);
+el.cp.addEventListener("click",doCopy);
+document.addEventListener("visibilitychange",()=>{document.hidden?pause():sync(true)});
+document.addEventListener("resume",()=>sync(true));
+addEventListener("pageshow",()=>sync(true));
+addEventListener("focus",()=>sync(true));
+
+S.ok=selfTest();
+setKey(null);
+syncAct();
+if(!S.ok){
+el.k.disabled=true;
+showErr({e:"fatal"});
+}
+})();
+</script>
+</body>
+</html>
